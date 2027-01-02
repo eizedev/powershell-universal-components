@@ -554,7 +554,7 @@ $openMeteo = 'Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 
             New-UDPivotReport -Id 'weather' -Data $days -Height 760px -Zones Folded -FieldList Collapsed -Tips Off -TimeZone UTC -View @{
                 derived = @(@{ name = 'Month'; field = 'Date'; by = 'month' })
                 rows = @('Month'); cols = @('City')
-                values = @(@{ field = 'Temperature'; agg = 'average'; format = 'number:1'; conditional = @{ type = 'colorScale'; colors = @('#2a78d6', '#f2f2f2', '#eb6834') } })
+                values = @(@{ field = 'Temperature'; agg = 'average'; format = 'number:1'; conditional = @{ type = 'colorScale'; colors = @('#1771be', '#e4e6e9', '#d97d00') } })
                 display = 'table'; chart = @{ type = 'line' }
             }
         }

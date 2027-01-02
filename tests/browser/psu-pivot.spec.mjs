@@ -6,7 +6,7 @@ import { test, expect } from "@playwright/test";
 import { collectPageErrors } from "./page-errors.mjs";
 import { chipMenu, expectChartType, openSaveAs, openShare, openViews } from "./pivot-menus.mjs";
 import { assetsXlsx, CSV, dropFiles, fieldNames, fileOf, IMPORT_WORKER_URL, openDataMenu, pickFile, preview, TICKETS_CSV, watchWorkerMessages, XLSX } from "./pivot-import.mjs";
-import { colorScaleCells, resolvedColor, workbookScaleColors } from "./pivot-colors.mjs";
+import { colorScaleCells, onWhite, resolvedColor, workbookScaleColors } from "./pivot-colors.mjs";
 // the component's own link and storage format, so the tests write views exactly as the report does
 // (prepare.js is no public API; a change there changes these tests with it)
 import { writeLinkView } from "../../modules/PowerShellUniversal.Component.Pivot/Components/prepare.js";
@@ -245,7 +245,7 @@ test.describe("pivot showcase on PSU", () => {
         await expect(table).toContainText("Hours to close");
         await expect(report.locator(".pk-chart canvas").first()).toBeVisible();
         // the colours of the file, blue to orange, not the theme's scale
-        await expect.poll(async () => resolvedColor(report, (await colorScaleCells(table)).high)).toBe(await resolvedColor(report, "#eb6834"));
+        await expect.poll(async () => resolvedColor(report, (await colorScaleCells(table)).high)).toBe(await resolvedColor(report, "#d97d00"));
         // the rows follow P1's values, the first column, highest first (the last row is the grand total)
         const p1 = await table.evaluate((t) => [...t.querySelectorAll("tbody tr")].map((tr) => tr.querySelector("td")?.textContent.trim()));
         const teams = p1.slice(0, -1).map((v) => Number(String(v).replace(/[^\d.]/g, "")));
@@ -895,7 +895,7 @@ test.describe("pivot showcase on PSU", () => {
         // without the app's values: the muted text, pivotkit's neutral type icons, and the shown tab in the accent (PSU's blue)
         await setTheme(page, "light");
         await expect(icon).toHaveCSS("color", "rgba(0, 0, 0, 0.62)");
-        await expect(tab).toHaveCSS("color", "rgb(25, 118, 210)");
+        await expect(tab).toHaveCSS("color", "rgb(23, 107, 196)");
         await page.addStyleTag({
             content: ':root, .ud-pivot-report [data-pk-theme="light"] { --psu-pivot-type-string: #8a1538; --psu-pivot-tab-selected-text: #005500; } ' +
                 ':root[data-theme="dark"], .ud-pivot-report [data-pk-theme="dark"] { --psu-pivot-type-string: #f4a3b8; --psu-pivot-tab-selected-text: #8fd18f; }'
@@ -913,7 +913,7 @@ test.describe("pivot showcase on PSU", () => {
         const report = page.locator(REPORT);
         const token = (name) => report.evaluate((e, n) => getComputedStyle(e).getPropertyValue(n).trim(), name);
         // without the app's values: pivotkit's zone colours, as docs/pivot/theme-properties.md lists them
-        const defaults = { light: ["#1d5fcc", "#a85a00", "#0b785c", "16%"], dark: ["#8db4ff", "#f2b559", "#5fd6ac", "16%"] };
+        const defaults = { light: ["#1771be", "#9a5700", "#0b785c", "16%"], dark: ["#71b7ff", "#ffbc82", "#2fb08c", "16%"] };
         const names = ["--pk-zone-rows", "--pk-zone-columns", "--pk-zone-values", "--pk-zone-tint"];
         for (const mode of ["light", "dark"]) {
             await setTheme(page, mode);
@@ -956,13 +956,13 @@ test.describe("pivot showcase on PSU", () => {
             return workbookScaleColors(download);
         };
         // dark: the workbook gets the light theme's colours, PSU's heat colours
-        expect(await exportScale()).toEqual(["E6EFF8", "1771BE"]);
+        expect(await exportScale()).toEqual(["#e6eff8", "#1771be"].map(onWhite));
         // the stylesheet as docs/pivot/themes.md writes it, one stylesheet of the app
         await page.addStyleTag({
             content: ':root, .ud-pivot-report [data-pk-theme="light"] { --psu-pivot-heat-low: #e6eef7; --psu-pivot-heat-high: #003b6f; } :root[data-theme="dark"], .ud-pivot-report [data-pk-theme="dark"] { --psu-pivot-heat-low: #1a2533; --psu-pivot-heat-high: #6fa8dc; }'
         });
         await expect.poll(async () => resolvedColor(report, (await colorScaleCells(table)).high)).toBe(await resolvedColor(report, "#6fa8dc"));
-        expect(await exportScale()).toEqual(["E6EEF7", "003B6F"]);
+        expect(await exportScale()).toEqual(["#e6eef7", "#003b6f"].map(onWhite));
         expect(errors).toEqual([]);
     });
 

@@ -18,6 +18,9 @@ export function colorScaleCells(table) {
     });
 }
 
+/** A scale's colour as a workbook has it: 48 % on white, as RRGGBB (SCALE_MIX of pivotkit-core/export). */
+export const onWhite = (hex) => [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.48 + 255 * 0.52).toString(16).padStart(2, "0")).join("").toUpperCase();
+
 /** The colours of the colour scales in a downloaded workbook, as RRGGBB. */
 export async function workbookScaleColors(download) {
     const chunks = [];

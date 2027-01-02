@@ -48,23 +48,14 @@ What to check:
 The breaks of each module's newest minor release, and of the next release once it has any. Each
 entry names who is affected and what to do. Older breaks are in the changelogs, [below](#older).
 
-### Pivot 0.21 { #pivot }
+### Pivot 0.22 { #pivot }
 
-- **Pivot supports PowerShell Universal 2026.3 and 2027.1**, no longer 2026.2 ([Compatibility](compatibility.md#psu)).
-    - Who is affected: a server with PowerShell Universal 2026.2. The module still loads there, but nobody tests it.
-    - What to do: update PowerShell Universal to 2026.3 or later. Version 0.20.0 of the module gets no more fixes.
-      It lacks three security fixes: a view with very long lists, data with a very long column name, or a treemap with
-      very long names could keep the page busy for many seconds
-      ([GHSA-r64w-5r7h-rfjv](https://github.com/eizedev/pivotkit/security/advisories/GHSA-r64w-5r7h-rfjv),
-      [GHSA-w7qv-76v5-wjqp](https://github.com/eizedev/pivotkit/security/advisories/GHSA-w7qv-76v5-wjqp),
-      [GHSA-hw4h-5vvh-pppc](https://github.com/eizedev/pivotkit/security/advisories/GHSA-hw4h-5vvh-pppc)).
-      If your app uses pivotkit-cli or pivotkit-server, update them too ([Two engines](pivot/reports.md#two-engines)).
-- **With a store of the app, a reader sees a refusal only when the store throws a text**
-  ([Stores](pivot/stores.md)).
-    - Who is affected: an app with `New-UDPivotTemplateStore` whose script blocks throw an exception object, such as
-      `throw [InvalidOperationException]::new('Not on weekends.')` or `throw $_.Exception`. The reader now sees a general
-      text, and the app's log has the message.
-    - What to do: throw the text itself: `throw 'Not on weekends.'`. In a `catch`, `throw` alone passes a text on.
+- **Data bars take the colour `--psu-pivot-heat-high`**, no longer `--psu-chart-1` ([Properties](pivot/theme-properties.md)).
+    - Who is affected: an app whose reports show data bars, and that sets one of the two. With `--psu-chart-1` alone, the
+      bars are now blue.
+    - What to do: set `--psu-pivot-heat-high` to the colour the bars should have. It also colours the highest values of
+      the heatmap and of a colour scale without own colours. To colour only the bars of one value, give it a
+      [`color` in the view](pivot/views.md#colour-scales-and-data-bars).
 
 ### ECharts 0.7 { #echarts }
 

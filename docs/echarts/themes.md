@@ -65,7 +65,7 @@ Values that are the same in light and dark also fit into `-Style`:
 
 | Property | ECharts charts | Pivot report | Parameter that wins |
 | --- | --- | --- | --- |
-| `--psu-chart-1` ... `--psu-chart-12` | the N-th series colour; positions without a property keep theirs | 1 to 8: series colours of its chart | `-Palette`, `-ColorMap` |
+| `--psu-chart-1` ... `--psu-chart-12` | the N-th series colour; positions without a property keep theirs | the N-th series colour of its chart | `-Palette`, `-ColorMap` |
 | `--psu-chart-text` | text | text | `-LightTheme`, `-DarkTheme` |
 | `--psu-chart-muted` | secondary text (axis labels and names, subtitles) | secondary text, chart labels | `-LightTheme`, `-DarkTheme` |
 | `--psu-chart-axis` | axis lines and ticks | borders of controls and panels, chart axes | `-LightTheme`, `-DarkTheme` |

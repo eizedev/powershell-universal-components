@@ -13,15 +13,11 @@
  * report's own rule must win over the values it inherits from the page. The list of properties is documented in docs/pivot/themes.md (a
  * test keeps both in step).
  *
- * PSU's look, measured on PSU 2026.3.4: light page rgb(240, 242, 245) with white cards and app bar,
- * MUI's primary blue #1976d2; dark page black, app bar rgb(31, 31, 31), text white at 85 %, MUI's dark
- * primary #90caf9. pivotkit's own defaults are tinted blue-grey; here the surfaces, borders and rules
- * are PSU's neutral greys and the accent is MUI's primary. The series colours are the first eight of the
- * row the modules share (--psu-default-type-* in shared/css/base-values.css; a test compares them), and the
- * heatmap runs from the first to the third step of the blue they share for amounts (--psu-default-amount-*), as a
- * table's cells mix it into the surface under their text. The font weights are pivotkit's own
- * (pivotkit-react's styles.css), repeated here because a property cannot fall back to the value it
- * replaces. The colour scale is the heatmap's: it says "more", not "good" or "bad". The report picks light or dark from
+ * The defaults are pivotkit's own (pivotkit-react's styles.css), which follow the look the modules share
+ * (shared/css/base-values.css). They are repeated here because a property cannot fall back to the value it
+ * replaces; tests/js/pivot.test.js compares both, and names what differs on purpose. The heatmap runs from
+ * the first to the third shared step for amounts, as a table's cells mix it into the surface under their text.
+ * The colour scale is the heatmap's: it says "more", not "good" or "bad". The report picks light or dark from
  * <html data-theme> itself (data-pk-theme on its root); the dark defaults below are written for that
  * attribute, never for the page's, so an export from a dark app takes the light colours.
  *
@@ -31,8 +27,8 @@
  * --psu-pivot-zone-*; without them they keep pivotkit's own values, repeated below per mode. The field
  * type icons take --psu-pivot-type-*; without them they are the muted text, pivotkit's neutral default.
  *
- * pivotkit's shadows, scrims and its other semantic colours (danger, warning, the switch's knob) stay
- * pivotkit's: at their alpha the light shadows' blue tint does not show next to PSU's greys.
+ * pivotkit's distances, button heights, shadows, scrims and its other semantic colours (danger, warning,
+ * the switch's knob) have no property here and stay pivotkit's.
  *
  * Every visual value is a token (pivotkit's rule): the literals live only in the --psu-default-*
  * blocks; the rules below them use var(). The selectors carry one class more than pivotkit's (zero
@@ -42,7 +38,7 @@
 /* ---- PSU's defaults in both modes, also read by the admin panel next to pivotkit's root ---------- */
 .ud-pivot-report {
     --psu-default-radius: 8px;
-    --psu-default-radius-sm: 7px;
+    --psu-default-radius-sm: 8px;
     --psu-default-font-size: max(14px, 1em);
     /* the admin panel's text: PSU's body2 (0.875rem), never below 14 px (pivotkit's smallest) */
     --psu-default-font-size-small: max(14px, 0.875rem);
@@ -50,9 +46,7 @@
     --psu-default-weight-medium: 500;
     --psu-default-weight-strong: 600;
     --psu-default-weight-bold: 700;
-    /* a treemap's labels: white, a tile darkened just far enough for 4.6:1 behind them, 8px from its edge (pivotkit's) */
-    --psu-default-chart-tile-text: #ffffff;
-    --psu-default-chart-tile-contrast: 4.6;
+    /* a treemap's labels: their distance from the tile's edge (pivotkit's) */
     --psu-default-chart-tile-padding: 8px;
     /* the admin panel's lines and code background: shares of the page's text colour */
     --psu-default-admin-border: color-mix(in srgb, currentColor 22%, transparent);
@@ -61,12 +55,12 @@
     --psu-default-admin-note-opacity: 0.75;
     /* the admin panel's and the notices' spacing: the steps of pivotkit's scale (--pk-space-*) they use,
        repeated, as they sit outside pivotkit's root; the greatest height of the admin panel's code */
-    --psu-default-space-1: 2px;
-    --psu-default-space-2: 4px;
-    --psu-default-space-3: 6px;
-    --psu-default-space-4: 8px;
-    --psu-default-space-6: 12px;
-    --psu-default-space-8: 16px;
+    --psu-default-space-hairline: 2px;
+    --psu-default-space-1: 4px;
+    --psu-default-space-tight: 6px;
+    --psu-default-space-2: 8px;
+    --psu-default-space-3: 12px;
+    --psu-default-space-4: 16px;
     --psu-default-admin-code-max-h: 320px;
     /* the notice about missing saved views: its frame, the shared warning colour (it stands outside the report's theme, so one
        value for both modes), its background in the same colour, and how narrow its text gets before the buttons go below it */
@@ -102,8 +96,8 @@
     /* the edge of a text field or a select and the rule between a menu's groups, one grey for both:
        3:1 on every surface, the tinted ones (highlight, drop zone, note) too */
     --psu-default-input-border: #808080;
-    --psu-default-grid: #eeeeee;
-    --psu-default-accent: #1976d2;
+    --psu-default-grid: #eaecef;
+    --psu-default-accent: #176bc4;
     --psu-default-accent-text: #ffffff;
     --psu-default-accent-soft: #e3effb;
     --psu-default-drop: #d6e7f9;
@@ -120,13 +114,17 @@
     --psu-default-chart-6: #492599;
     --psu-default-chart-7: #b280d0;
     --psu-default-chart-8: #817443;
+    --psu-default-chart-9: #245f4b;
+    --psu-default-chart-10: #688ca0;
+    --psu-default-chart-11: #74347a;
+    --psu-default-chart-12: #979653;
     /* how much of a corporate accent tints the highlight, the drop zone and the notes */
     --psu-default-mix-soft: 12%;
     --psu-default-mix-drop: 18%;
     --psu-default-mix-note: 7%;
     /* the zones' colours: pivotkit's (pivotkit-react's styles.css), 4.5:1 on PSU's zone section too */
-    --psu-default-zone-rows: #1d5fcc;
-    --psu-default-zone-columns: #a85a00;
+    --psu-default-zone-rows: #1771be;
+    --psu-default-zone-columns: #9a5700;
     --psu-default-zone-values: #0b785c;
     /* Show me's ring, apart from the focus ring in PSU's blue: pivotkit's orange, 3:1 on every surface;
        the report around it dimmed in PSU's neutral black instead of pivotkit's blue-grey */
@@ -146,9 +144,9 @@
     --psu-default-border-strong: #535353;
     --psu-default-drop-border: #7a7a7a;
     --psu-default-input-border: #858585;
-    --psu-default-grid: #2e2e2e;
+    --psu-default-grid: #2a2a2a;
     --psu-default-accent: #90caf9;
-    --psu-default-accent-text: #0b1a2a;
+    --psu-default-accent-text: #0b1a2b;
     --psu-default-accent-soft: #253442;
     --psu-default-drop: #223d58;
     --psu-default-note: #212c37;
@@ -158,8 +156,6 @@
     --psu-default-heat-high: #4c93d6;
     /* pivotkit's own grey of the slice "Other (n)" in the dark; the light one is the muted text */
     --psu-default-chart-other: #6b7280;
-    /* the dark row is pale: white labels would need its tiles much darker */
-    --psu-default-chart-tile-text: #1f2328;
     --psu-default-chart-1: #71b7ff;
     --psu-default-chart-2: #ffbc82;
     --psu-default-chart-3: #2dac88;
@@ -168,12 +164,16 @@
     --psu-default-chart-6: #8a74e5;
     --psu-default-chart-7: #e4c7f7;
     --psu-default-chart-8: #c2a300;
+    --psu-default-chart-9: #49e9b8;
+    --psu-default-chart-10: #688ca0;
+    --psu-default-chart-11: #bf7bc5;
+    --psu-default-chart-12: #8a8a57;
     --psu-default-mix-soft: 18%;
     --psu-default-mix-drop: 32%;
     --psu-default-mix-note: 10%;
-    --psu-default-zone-rows: #8db4ff;
-    --psu-default-zone-columns: #f2b559;
-    --psu-default-zone-values: #5fd6ac;
+    --psu-default-zone-rows: #71b7ff;
+    --psu-default-zone-columns: #ffbc82;
+    --psu-default-zone-values: #2fb08c;
     --psu-default-guide-ring: #ffa65c;
     --psu-default-guide-dim: rgba(0, 0, 0, 0.5);
 }
@@ -197,10 +197,14 @@
     --pk-chart-6: var(--psu-chart-6, var(--psu-default-chart-6));
     --pk-chart-7: var(--psu-chart-7, var(--psu-default-chart-7));
     --pk-chart-8: var(--psu-chart-8, var(--psu-default-chart-8));
+    --pk-chart-9: var(--psu-chart-9, var(--psu-default-chart-9));
+    --pk-chart-10: var(--psu-chart-10, var(--psu-default-chart-10));
+    --pk-chart-11: var(--psu-chart-11, var(--psu-default-chart-11));
+    --pk-chart-12: var(--psu-chart-12, var(--psu-default-chart-12));
 
     --pk-text: var(--psu-pivot-text, var(--psu-chart-text, var(--psu-default-text)));
     --pk-muted: var(--psu-pivot-muted, var(--psu-chart-muted, var(--psu-default-muted)));
-    /* pivotkit draws the chart's axes in the border colour */
+    /* an own colour of the app draws the chart's axis too, unless --pk-chart-axis below has a value */
     --pk-border: var(--psu-pivot-border, var(--psu-chart-axis, var(--psu-default-border)));
     --pk-grid: var(--psu-pivot-grid, var(--psu-chart-grid, var(--psu-default-grid)));
     --pk-accent: var(--psu-corporate-accent, var(--psu-default-accent));
@@ -223,7 +227,7 @@
     --pk-heat-low: var(--psu-pivot-heat-low, var(--psu-default-heat-low));
     --pk-heat-high: var(--psu-pivot-heat-high, var(--psu-default-heat-high));
     /* the chart's axis line apart from the table's lines (PSU's axis colour of the chart modules), and the
-       pie's slice "Other (n)"; without a value of the app pivotkit's own: the border, and the muted text (light) or a grey (dark) */
+       pie's slice "Other (n)"; without a value of the app pivotkit's own: a grey, and the muted text (light) or a grey (dark) */
     --pk-chart-axis: var(--psu-pivot-chart-axis, var(--psu-chart-axis));
     --pk-chart-other: var(--psu-pivot-chart-other, var(--psu-default-chart-other, var(--pk-muted)));
     /* the colour scale a view leaves to the theme: the heatmap's colours; a middle colour only when the
@@ -264,10 +268,10 @@
     --pk-sort-arrow-rest: var(--psu-pivot-sort-arrow-rest, var(--pk-muted));
     --pk-field-hover: var(--psu-pivot-field-hover, var(--pk-surface));
     --pk-chart-reference: var(--psu-pivot-chart-reference, var(--pk-muted));
-    /* a treemap's labels: their colour, the contrast a tile keeps behind them (0 keeps every tile's
-       colour), their size, weight and distance from the tile's edge. Without a value of the app pivotkit's */
-    --pk-chart-tile-text: var(--psu-pivot-chart-tile-text, var(--psu-default-chart-tile-text));
-    --pk-chart-tile-contrast: var(--psu-pivot-chart-tile-contrast, var(--psu-default-chart-tile-contrast));
+    /* a treemap's labels. Without a value of the app the first two have none: each tile keeps its colour and
+       pivotkit chooses light or dark text for it. Their size, weight and distance from the tile's edge */
+    --pk-chart-tile-text: var(--psu-pivot-chart-tile-text);
+    --pk-chart-tile-contrast: var(--psu-pivot-chart-tile-contrast);
     --pk-chart-tile-size: var(--psu-pivot-chart-tile-size, var(--pk-chart-text-size));
     --pk-chart-tile-weight: var(--psu-pivot-chart-tile-weight, var(--pk-weight-strong));
     --pk-chart-tile-padding: var(--psu-pivot-chart-tile-padding, var(--psu-default-chart-tile-padding));
@@ -320,25 +324,25 @@
  * weights are the report's (--psu-pivot-* over PSU's defaults).
  */
 .ud-pivot-admin {
-    margin-top: var(--psu-default-space-4);
+    margin-top: var(--psu-default-space-2);
     border: 1px solid var(--psu-default-admin-border);
     border-radius: var(--psu-pivot-radius, var(--psu-default-radius));
-    padding: var(--psu-default-space-2) var(--psu-default-space-6);
+    padding: var(--psu-default-space-1) var(--psu-default-space-3);
     font-size: var(--psu-default-font-size-small);
     color: inherit;
 }
 .ud-pivot-admin > summary {
     cursor: pointer;
-    padding: var(--psu-default-space-3) 0;
+    padding: var(--psu-default-space-tight) 0;
     font-weight: var(--psu-pivot-weight-strong, var(--psu-default-weight-strong));
 }
 .ud-pivot-admin h3 {
     font-size: var(--psu-default-font-size-small);
     font-weight: var(--psu-pivot-weight-strong, var(--psu-default-weight-strong));
-    margin: var(--psu-default-space-6) 0 var(--psu-default-space-2);
+    margin: var(--psu-default-space-3) 0 var(--psu-default-space-1);
 }
 .ud-pivot-admin p {
-    margin: var(--psu-default-space-2) 0;
+    margin: var(--psu-default-space-1) 0;
     overflow-wrap: anywhere;
 }
 .ud-pivot-admin-note {
@@ -355,14 +359,14 @@
 .ud-pivot-admin th,
 .ud-pivot-admin td {
     text-align: left;
-    padding: var(--psu-default-space-1) var(--psu-default-space-6) var(--psu-default-space-1) 0;
+    padding: var(--psu-default-space-hairline) var(--psu-default-space-3) var(--psu-default-space-hairline) 0;
     border-bottom: 1px solid var(--psu-default-admin-rule);
 }
 .ud-pivot-admin pre {
     max-height: var(--psu-default-admin-code-max-h);
     overflow: auto;
-    margin: 0 0 var(--psu-default-space-4);
-    padding: var(--psu-default-space-4);
+    margin: 0 0 var(--psu-default-space-2);
+    padding: var(--psu-default-space-2);
     border-radius: var(--psu-pivot-radius-sm, var(--psu-default-radius-sm));
     background: var(--psu-default-admin-code);
     font-size: var(--psu-default-font-size-small);
@@ -380,21 +384,21 @@
 .ud-pivot-store-notice {
     border: 1px solid var(--psu-default-admin-border);
     border-radius: var(--psu-pivot-radius, var(--psu-default-radius));
-    padding: var(--psu-default-space-6) var(--psu-default-space-8);
+    padding: var(--psu-default-space-3) var(--psu-default-space-4);
     color: inherit;
     overflow-wrap: anywhere;
 }
 .ud-pivot-withheld,
 .ud-pivot-store-notice {
-    margin-bottom: var(--psu-default-space-4);
+    margin-bottom: var(--psu-default-space-2);
     font-size: var(--psu-default-font-size-small);
 }
 .ud-pivot-store-notice {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--psu-default-space-4);
-    padding: var(--psu-default-space-4) var(--psu-default-space-6);
+    gap: var(--psu-default-space-2);
+    padding: var(--psu-default-space-2) var(--psu-default-space-3);
     border-color: var(--psu-default-notice);
     background: var(--psu-default-notice-bg);
 }
@@ -405,7 +409,7 @@
 .ud-pivot-store-notice > button {
     border: 1px solid var(--psu-default-admin-border);
     border-radius: var(--psu-pivot-radius-sm, var(--psu-default-radius-sm));
-    padding: var(--psu-default-space-3) var(--psu-default-space-6);
+    padding: var(--psu-default-space-tight) var(--psu-default-space-3);
     background: transparent;
     color: inherit;
     font: inherit;
@@ -415,20 +419,20 @@
     background: var(--psu-default-admin-code);
 }
 .ud-pivot-store-notice > button:focus-visible {
-    outline: var(--psu-default-space-1) solid currentColor;
-    outline-offset: var(--psu-default-space-1);
+    outline: var(--psu-default-space-hairline) solid currentColor;
+    outline-offset: var(--psu-default-space-hairline);
 }
 .ud-pivot-store-notice > button[aria-disabled="true"] {
     opacity: var(--psu-default-admin-note-opacity);
     cursor: default;
 }
 .ud-pivot-problem h3 {
-    margin: 0 0 var(--psu-default-space-3);
+    margin: 0 0 var(--psu-default-space-tight);
     font-size: var(--psu-pivot-font-size, var(--psu-default-font-size));
     font-weight: var(--psu-pivot-weight-strong, var(--psu-default-weight-strong));
 }
 .ud-pivot-problem p {
-    margin: var(--psu-default-space-2) 0;
+    margin: var(--psu-default-space-1) 0;
 }
 .ud-pivot-problem-reference {
     font-size: var(--psu-default-font-size-small);

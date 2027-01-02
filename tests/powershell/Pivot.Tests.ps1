@@ -357,7 +357,8 @@ Describe 'New-UDPivotReport: fields, schema, chart options and tips' {
         $c = New-UDPivotReport -Data $rows -ColorMap ([ordered]@{ 'New York' = '#c62828', '#e53935'; ok = 'green' })
         $c.colorMap | ForEach-Object { '{0} {1} {2}' -f $_.name, $_.light, $_.dark } | Should -Be @('New York #c62828 #e53935', 'ok green green')
         (New-UDPivotReport -Data $rows).ContainsKey('colorMap') | Should -BeFalse
-        { New-UDPivotReport -Data $rows -ColorMap @{ a = 'url(x)' } } | Should -Throw "*-ColorMap 'a' needs one colour or two*"
+        # a colour at both ends, so that the whole value has to be one
+        { New-UDPivotReport -Data $rows -ColorMap @{ a = 'red;red' } } | Should -Throw "*-ColorMap 'a' needs one colour or two*"
     }
 
     It '-ChartOptions: JSON text from a hashtable or JSON, capped' {

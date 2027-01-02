@@ -662,7 +662,7 @@ for (const mode of ["light", "dark"]) {
     test(`theme bridge (${mode}): the shared colour row, with readable numbers on the colour scale`, () => {
         const t = tokensOf(mode);
         const shared = defaultsOf(BASE_VALUES, mode === "dark" ? ':root[data-theme="dark"]' : ":root", "--psu-default-");
-        assert.deepEqual(Array.from({ length: 8 }, (_, i) => t[`--pk-chart-${i + 1}`]), Array.from({ length: 8 }, (_, i) => shared[`type-${i + 1}`]), "shared/css/base-values.css, --psu-default-type-*");
+        assert.deepEqual(Array.from({ length: 12 }, (_, i) => t[`--pk-chart-${i + 1}`]), Array.from({ length: 12 }, (_, i) => shared[`type-${i + 1}`]), "shared/css/base-values.css, --psu-default-type-*");
         assert.deepEqual([t["--pk-heat-low"], t["--pk-heat-high"]], [shared["amount-1"], shared["amount-3"]], "an amount in the shared steps");
         // pivotkit's table shows a scale's colour at 48 % on the surface (its table.css)
         const surface = parseColor(t["--pk-surface"]);
@@ -697,7 +697,8 @@ for (const mode of ["light", "dark"]) {
         for (const [name, value] of Object.entries(t)) {
             if (name === "--pk-font") assert.equal(value, undefined, "pivotkit inherits the page's font");
             else if (name === "--pk-scale-mid") assert.equal(value, undefined, "a two-colour scale");
-            else if (name === "--pk-chart-axis") assert.equal(value, undefined, "without an app's value pivotkit draws the axis in --pk-border");
+            else if (name === "--pk-chart-axis") assert.equal(value, undefined, "without an app's value pivotkit draws the axis in its grey, or in an own border colour");
+            else if (name === "--pk-chart-tile-text" || name === "--pk-chart-tile-contrast") assert.equal(value, undefined, "without an app's value a tile keeps its colour");
             else if (name === "--pk-chart-tile-size") assert.equal(value, undefined, "without an app's value the labels follow pivotkit's --pk-chart-text-size");
             else assert.ok(value && !value.includes("var("), `${name}: ${value}`);
         }
@@ -744,6 +745,31 @@ function pkDeclarations(index) {
     const blocks = [...readFileSync(pkStylesUrl, "utf8").matchAll(/\{([^{}]*--pk-chart-1:[^{}]*)\}/g)].map((m) => m[1]);
     return Object.fromEntries([...blocks[index].matchAll(/(--pk-[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
 }
+
+// what the module sets otherwise than pivotkit, each on purpose
+const OTHER_THAN_PIVOTKIT = {
+    "--pk-text": "see-through like the other modules' text, the same on the report's ground",
+    "--pk-muted": "see-through like the other modules' text, the same on the report's ground",
+    "--pk-guide-dim": "PSU's neutral black",
+};
+
+for (const [mode, index] of [["light", 0], ["dark", 1]]) {
+    test(`theme bridge (${mode}): every default is pivotkit's own, but for the named ones`, { skip: existsSync(pkStylesUrl) ? false : "the pivot module's packages are not installed" }, () => {
+        const pk = { ...pkDeclarations(0), ...(index ? pkDeclarations(1) : {}) };
+        const t = tokensOf(mode, pk);
+        const differs = Object.keys(t).filter((name) => t[name] !== (pk[name] && substitute(pk[name], {}, { ...pk, ...t }, new Set())));
+        assert.deepEqual(differs.sort(), Object.keys(OTHER_THAN_PIVOTKIT).sort());
+    });
+
+    test(`theme bridge (${mode}): what the report shares with the other modules has their value`, () => {
+        const t = tokensOf(mode);
+        const light = defaultsOf(BASE_VALUES, ":root", "--psu-default-");
+        const shared = mode === "dark" ? { ...light, ...defaultsOf(BASE_VALUES, ':root[data-theme="dark"]', "--psu-default-") } : light;
+        const same = { surface: "background", "surface-2": "surface", "surface-3": "surface-hover", text: "text", muted: "muted", border: "border", "border-strong": "border-strong", "input-border": "border-field", accent: "accent", "accent-text": "on-accent", "zone-columns": "orange-text", "zone-values": "green-text", radius: "radius", "radius-sm": "radius", "font-size": "font-size", "weight-strong": "weight-strong" };
+        for (const [token, name] of Object.entries(same)) assert.equal(t[`--pk-${token}`], shared[name], `--pk-${token} is --psu-default-${name}`);
+    });
+}
+
 const PART_TOKENS = ["tab-bg", "tab-text", "tab-selected-bg", "tab-selected-text", "icon-button-text", "icon-button-hover-bg", "button-border", "button-border-hover", "primary-bg", "primary-text", "primary-hover-bg"];
 
 // pivotkit-react's tokens of the reworked field area and table header (eizedev/pivotkit#920), as
@@ -756,8 +782,8 @@ const PK_ZONES = [
         "--pk-type-number": "var(--pk-muted)",
         "--pk-type-date": "var(--pk-muted)",
         "--pk-type-boolean": "var(--pk-muted)",
-        "--pk-zone-rows": "#1d5fcc",
-        "--pk-zone-columns": "#a85a00",
+        "--pk-zone-rows": "#1771be",
+        "--pk-zone-columns": "#9a5700",
         "--pk-zone-values": "#0b785c",
         "--pk-zone-filters": "var(--pk-muted)",
         "--pk-zone-tint": "16%",
@@ -768,14 +794,14 @@ const PK_ZONES = [
         "--pk-field-hover": "var(--pk-surface)",
         "--pk-chart-reference": "var(--pk-muted)",
     },
-    { "--pk-zone-rows": "#8db4ff", "--pk-zone-columns": "#f2b559", "--pk-zone-values": "#5fd6ac", "--pk-chart-reference": "var(--pk-muted)" },
+    { "--pk-zone-rows": "#71b7ff", "--pk-zone-columns": "#ffbc82", "--pk-zone-values": "#2fb08c", "--pk-chart-reference": "var(--pk-muted)" },
 ];
 const ZONE_TOKENS = Object.keys(PK_ZONES[0]);
 
-// pivotkit-react 0.12.0's treemap label tokens (styles.css), the same in both modes
+// pivotkit-react's treemap label tokens (styles.css), the same in both modes. It sets no text colour and no
+// contrast: a tile keeps its colour and its text is light or dark
+const TILE_OWN = ["--pk-chart-tile-text", "--pk-chart-tile-contrast"];
 const PK_TILES = {
-    "--pk-chart-tile-text": "#ffffff",
-    "--pk-chart-tile-contrast": "4.6",
     "--pk-chart-tile-size": "var(--pk-chart-text-size)",
     "--pk-chart-tile-weight": "var(--pk-weight-strong)",
     "--pk-chart-tile-padding": "8px",
@@ -800,14 +826,15 @@ for (const [mode, index] of [["light", 0], ["dark", 1]]) {
     });
 
     test(`theme bridge (${mode}): a treemap's label tokens are pivotkit's without an app's value, --psu-pivot-chart-tile-* sets each (#256)`, () => {
-        // pivotkit-react 0.12.0's values; the installed styles.css where the module's packages are there
+        // the installed styles.css where the module's packages are there
         const pk = existsSync(pkStylesUrl) ? pkDeclarations(0) : PK_TILES;
         // pivotkit's own declarations sit on the same element: they fill what the bridge leaves to them
         const t = tokensOf(mode, pk);
         for (const name of Object.keys(PK_TILES).filter((n) => n.startsWith("--pk-chart-tile-"))) {
-            // the dark row's tiles are pale, so their labels are near-black
-            const expected = mode === "dark" && name === "--pk-chart-tile-text" ? "#1f2328" : substitute(pk[name], {}, { ...pk, ...t }, new Set());
-            assert.equal(t[name], expected, `${name} as pivotkit has it, but the dark labels`);
+            assert.equal(t[name], substitute(pk[name], {}, { ...pk, ...t }, new Set()), `${name} as pivotkit has it`);
+        }
+        for (const name of TILE_OWN) assert.equal(t[name], undefined, `${name}: none, as in pivotkit`);
+        for (const name of [...TILE_OWN, ...Object.keys(PK_TILES).filter((n) => n.startsWith("--pk-chart-tile-"))]) {
             assert.equal(tokensOf(mode, { ...pk, [name.replace("--pk-", "--psu-pivot-")]: "#123456" })[name], "#123456", name.replace("--pk-", "--psu-pivot-"));
         }
         assert.equal(tokensOf(mode, { ...pk, "--psu-pivot-weight-strong": "700" })["--pk-chart-tile-weight"], "700", "the labels' weight follows --psu-pivot-weight-strong");
