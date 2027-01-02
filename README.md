@@ -60,7 +60,7 @@ Averages, trends and limits take one parameter each. Built on [Apache ECharts](h
 
 [Try it live](https://powershell-universal-components.eize.dev/try/#echarts) · [Docs](https://powershell-universal-components.eize.dev/echarts/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts)
 
-**Demo app** with 14 pages of charts:<br>install [PowerShellUniversal.Component.ECharts.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts.Demo), then create an app with `New-UDEChartShowcase`. [How](#try-a-demo-app) · [What it shows](https://powershell-universal-components.eize.dev/demo/)
+**Demo app** with 14 pages of charts:<br>install [PowerShellUniversal.Component.ECharts.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.ECharts.Demo), then create an app with `New-UDEChartShowcase`. [How to start it](#try-a-demo-app) · [What it shows](https://powershell-universal-components.eize.dev/demo/)
 
 <a href="https://powershell-universal-components.eize.dev/assets/readme/echarts-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/echarts-dark.webp"><img src="docs/assets/readme/echarts-light.webp" alt="ECharts, recorded: one command draws the tickets per day and team. The reader switches between bars and lines, zooms into the week with the peak, hides a team, and clicks the highest bar: 96 of 130 tickets are about VPN. Selecting that week filters PSU's table below, then the chart is exported to Excel" width="100%"></picture></a>
 
@@ -85,7 +85,7 @@ Built on [pivotkit](https://pivotkit.eize.dev/), our own report builder ([live d
 
 [Try it live](https://powershell-universal-components.eize.dev/try/#pivot) · [Docs](https://powershell-universal-components.eize.dev/pivot/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot)
 
-**Demo app** with weather data, your own files and a ticket report:<br>install [PowerShellUniversal.Component.Pivot.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot.Demo), then create an app with `New-UDPivotShowcase`. [How](#try-a-demo-app) · [What it shows](https://powershell-universal-components.eize.dev/pivot/demo/)
+**Demo app** with weather data, your own files and a ticket report:<br>install [PowerShellUniversal.Component.Pivot.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Pivot.Demo), then create an app with `New-UDPivotShowcase`. [How to start it](#try-a-demo-app) · [What it shows](https://powershell-universal-components.eize.dev/pivot/demo/)
 
 <a href="https://powershell-universal-components.eize.dev/assets/readme/pivot-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/pivot-dark.webp"><img src="docs/assets/readme/pivot-light.webp" alt="A pivot report on weather data, recorded: the reader drags fields into the report, colours the averages, shows table and chart side by side, keeps only Europe, opens the rows behind a number, saves the view and exports it to Excel" width="100%"></picture></a>
 
@@ -101,7 +101,7 @@ Built on [EventCalendar](https://github.com/vkurko/calendar).
 
 [Try it live](https://powershell-universal-components.eize.dev/try/#event-calendar) · [Docs](https://powershell-universal-components.eize.dev/eventcalendar/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar)
 
-**Demo app** with patch windows, changes and backups, a team calendar and room booking:<br>install [PowerShellUniversal.Component.EventCalendar.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar.Demo), then create an app with `New-UDEventCalendarShowcase`. [How](#try-a-demo-app) · [What it shows](https://powershell-universal-components.eize.dev/eventcalendar/demo/)
+**Demo app** with patch windows, changes and backups, a team calendar and room booking:<br>install [PowerShellUniversal.Component.EventCalendar.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.EventCalendar.Demo), then create an app with `New-UDEventCalendarShowcase`. [How to start it](#try-a-demo-app) · [What it shows](https://powershell-universal-components.eize.dev/eventcalendar/demo/)
 
 <a href="https://powershell-universal-components.eize.dev/assets/readme/eventcalendar-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/eventcalendar-dark.webp"><img src="docs/assets/readme/eventcalendar-light.webp" alt="A plan of a Saturday with one row per server, recorded: the patches of a server lie on its full backup. A click on the backup shows how long the last runs took. The patches are dragged to a free time and PowerShell saves it. Then the month without the backups, and the export for Outlook" width="100%"></picture></a>
 
@@ -128,7 +128,7 @@ Built on the [SurveyJS Form Library](https://github.com/surveyjs/survey-library)
 
 [Try it live](https://powershell-universal-components.eize.dev/try/#survey) · [Docs](https://powershell-universal-components.eize.dev/survey/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey)
 
-**Demo app** with a server request, an order of several servers, and forms from a table or a file:<br>install [PowerShellUniversal.Component.Survey.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey.Demo), then create an app with `New-UDSurveyShowcase`. [How](#try-a-demo-app) · [What it shows](https://powershell-universal-components.eize.dev/survey/demo/)
+**Demo app** with a server request, an order of several servers, and forms from a table or a file:<br>install [PowerShellUniversal.Component.Survey.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Survey.Demo), then create an app with `New-UDSurveyShowcase`. [How to start it](#try-a-demo-app) · [What it shows](https://powershell-universal-components.eize.dev/survey/demo/)
 
 <a href="https://powershell-universal-components.eize.dev/assets/readme/survey-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/survey-dark.webp"><img src="docs/assets/readme/survey-light.webp" alt="An order form, recorded: the first server gets a name, an environment and a size. The second server is for production, so the form also asks for a maintenance window. Its name is the same by mistake and PowerShell refuses it. With the right name comes the review, then the order" width="100%"></picture></a>
 
@@ -147,7 +147,7 @@ Built on the [SurveyJS Form Library](https://github.com/surveyjs/survey-library)
 
 [Try it live](https://powershell-universal-components.eize.dev/try/#media) · [Docs](https://powershell-universal-components.eize.dev/media/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media)
 
-**Demo app** with a start page, key figures, carousels, galleries, before and after, and a video:<br>install [PowerShellUniversal.Component.Media.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media.Demo), then create an app with `New-UDMediaShowcase`. [How](#try-a-demo-app) · [What it shows](https://powershell-universal-components.eize.dev/media/demo/)
+**Demo app** with a start page, key figures, carousels, galleries, before and after, and a video:<br>install [PowerShellUniversal.Component.Media.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Media.Demo), then create an app with `New-UDMediaShowcase`. [How to start it](#try-a-demo-app) · [What it shows](https://powershell-universal-components.eize.dev/media/demo/)
 
 <a href="https://powershell-universal-components.eize.dev/assets/readme/media-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/media-dark.webp"><img src="docs/assets/readme/media-light.webp" alt="A page about the move of a server room, recorded: the reader pages through the sites, and the key figures below roll to the values of the chosen one. A line dragged across the racks shows them before and after. A picture opens in full size, is enlarged and followed by a slideshow. A film plays, with subtitles in another language and a higher speed, and at its end the number of views goes up" width="100%"></picture></a>
 
@@ -166,7 +166,7 @@ Built on [SVAR React Gantt](https://github.com/svar-widgets/react-gantt), an ope
 
 [Try it live](https://powershell-universal-components.eize.dev/try/#gantt) · [Docs](https://powershell-universal-components.eize.dev/gantt/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt)
 
-**Demo app** with a change in days, a migration to edit, a rollout in rings and a roadmap:<br>install [PowerShellUniversal.Component.Gantt.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt.Demo), then create an app with `New-UDGanttShowcase`. [How](#try-a-demo-app) · [What it shows](https://powershell-universal-components.eize.dev/gantt/demo/)
+**Demo app** with a change in days, a migration to edit, a rollout in rings and a roadmap:<br>install [PowerShellUniversal.Component.Gantt.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Gantt.Demo), then create an app with `New-UDGanttShowcase`. [How to start it](#try-a-demo-app) · [What it shows](https://powershell-universal-components.eize.dev/gantt/demo/)
 
 <a href="https://powershell-universal-components.eize.dev/assets/readme/gantt-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/gantt-dark.webp"><img src="docs/assets/readme/gantt-light.webp" alt="The plan of a data-centre move, recorded: the delivery is dragged three days later, and the next step gets a warning sign. Its details say what does not fit. After it is moved too, the sign is gone. Then the roadmap and the export to Excel" width="100%"></picture></a>
 
@@ -185,7 +185,7 @@ Built on [driver.js](https://driverjs.com/), an open-source library that highlig
 
 [Try it live](https://powershell-universal-components.eize.dev/try/#tour) · [Docs](https://powershell-universal-components.eize.dev/tour/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour)
 
-**Demo app** with a machine portal that explains itself:<br>install [PowerShellUniversal.Component.Tour.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour.Demo), then create an app with `New-UDTourShowcase`. [How](#try-a-demo-app) · [What it shows](https://powershell-universal-components.eize.dev/tour/demo/)
+**Demo app** with a machine portal that explains itself:<br>install [PowerShellUniversal.Component.Tour.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Tour.Demo), then create an app with `New-UDTourShowcase`. [How to start it](#try-a-demo-app) · [What it shows](https://powershell-universal-components.eize.dev/tour/demo/)
 
 <a href="https://powershell-universal-components.eize.dev/assets/readme/tour-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/tour-dark.webp"><img src="docs/assets/readme/tour-light.webp" alt="A checklist for the first day, recorded: its first item starts a tour, which waits until the reader clicks the button New machine and goes on in the window that opens. At the end the item is ticked off" width="100%"></picture></a>
 
@@ -206,7 +206,7 @@ Built on [bwip-js](https://github.com/metafloor/bwip-js), an open-source barcode
 
 [Try it live](https://powershell-universal-components.eize.dev/try/#barcode) · [Docs](https://powershell-universal-components.eize.dev/barcode/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Barcode)
 
-**Demo app** with device labels, a delivery, all types and your own content:<br>install [PowerShellUniversal.Component.Barcode.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Barcode.Demo), then create an app with `New-UDBarcodeShowcase`. [How](#try-a-demo-app) · [What it shows](https://powershell-universal-components.eize.dev/barcode/demo/)
+**Demo app** with device labels, a delivery, all types and your own content:<br>install [PowerShellUniversal.Component.Barcode.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.Barcode.Demo), then create an app with `New-UDBarcodeShowcase`. [How to start it](#try-a-demo-app) · [What it shows](https://powershell-universal-components.eize.dev/barcode/demo/)
 
 <a href="https://powershell-universal-components.eize.dev/assets/barcode-showcase-assets-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/barcode-showcase-assets-dark.png"><img src="docs/assets/barcode-showcase-assets-light.png" alt="Barcode: a list of devices, and beside it the label of the chosen one with a QR code, a logo and a barcode" width="100%"></picture></a>
 
@@ -222,7 +222,7 @@ Built on [kbar](https://github.com/timc1/kbar), an open-source command menu for 
 
 [Try it live](https://powershell-universal-components.eize.dev/try/#command-palette) · [Docs](https://powershell-universal-components.eize.dev/commandpalette/) · [PowerShell Gallery](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.CommandPalette)
 
-**Demo app** with an IT portal for servers, people, customers and tickets:<br>install [PowerShellUniversal.Component.CommandPalette.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.CommandPalette.Demo), then create an app with `New-UDCommandPaletteShowcase`. [How](#try-a-demo-app) · [What it shows](https://powershell-universal-components.eize.dev/commandpalette/demo/)
+**Demo app** with an IT portal for servers, people, customers and tickets:<br>install [PowerShellUniversal.Component.CommandPalette.Demo](https://www.powershellgallery.com/packages/PowerShellUniversal.Component.CommandPalette.Demo), then create an app with `New-UDCommandPaletteShowcase`. [How to start it](#try-a-demo-app) · [What it shows](https://powershell-universal-components.eize.dev/commandpalette/demo/)
 
 <a href="https://powershell-universal-components.eize.dev/assets/readme/commandpalette-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/commandpalette-dark.webp"><img src="docs/assets/readme/commandpalette-light.webp" alt="A helpdesk app, recorded: Ctrl+K opens the palette. Three letters find servers, people, a customer and tickets at once, while a slow archive still searches. A hit leads to the page of its server. A ticket opens in a modal, and a button there takes it. The key ? shows what can be searched and all keys, and g then s leads to the servers. A click on an IP address finds the three servers that share it. At the end the palette changes the design and starts a tour" width="100%"></picture></a>
 
@@ -262,7 +262,7 @@ Install-PSResource -Name PowerShellUniversal.Component.CommandPalette.Demo -Scop
 New-UDCommandPaletteShowcase
 ```
 
-The demo apps have no sign-in. Protect them before other people can reach them: some show details of the server.
+The demo apps have no sign-in. Protect them before other people can reach them: the one for ECharts shows processes and folders of the server.
 
 [All demo apps and their commands](https://powershell-universal-components.eize.dev/getting-started/#try-everything)
 
