@@ -5,6 +5,8 @@ All notable changes to PowerShellUniversal.Component.Survey. Format:
 
 ## [Unreleased]
 
+## [0.1.3] - 2027-01-02
+
 ### Added
 
 - `-Labels` takes `pageGone`, the message for a page that PSU no longer knows.
@@ -54,6 +56,8 @@ All notable changes to PowerShellUniversal.Component.Survey. Format:
 - Lists load from PowerShell when the answers they depend on are there; an empty list can hide its field or step ([#585](https://github.com/eizedev/powershell-universal-components/issues/585)).
 - `Set-UDSurvey` changes a form on the page, `ConvertTo-UDSurveyDefinition` gives its JSON ([#585](https://github.com/eizedev/powershell-universal-components/issues/585)).
 
-[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Survey-v0.1.1...HEAD
+[Unreleased]: https://github.com/eizedev/powershell-universal-components/compare/PowerShellUniversal.Component.Survey-v0.1.3...HEAD
+[0.1.3]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.Survey-v0.1.3
+[0.1.2]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.Survey-v0.1.2
 [0.1.1]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.Survey-v0.1.1
 [0.1.0]: https://github.com/eizedev/powershell-universal-components/releases/tag/PowerShellUniversal.Component.Survey-v0.1.0
