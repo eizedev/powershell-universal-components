@@ -12,6 +12,10 @@ All notable changes to PowerShellUniversal.Component.Survey. Format:
 - `-Labels` takes `pageGone`, the message for a page that PSU no longer knows.
 - On a touch screen the buttons for choosing a rank (`rankDropdownEnabled` of a ranking in a JSON definition) are 44 px high, like the others.
 
+### Changed
+
+- Error texts show `‹` and `›` in place of angle brackets.
+
 ### Fixed
 
 - A form in an old tab, whose page PSU no longer knows, said that the answers had been sent. It now says that nothing was sent and keeps them ([#622](https://github.com/eizedev/powershell-universal-components/issues/622)).
