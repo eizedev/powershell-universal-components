@@ -1,5 +1,6 @@
 import { CustomError } from "survey-core";
 import { goToStep } from "./model.js";
+import { withInner } from "./restore.js";
 
 /*
  * Errors that scripts return: each at its field, the form goes to the first one. SurveyJS takes them away
@@ -44,4 +45,27 @@ export function showErrors(survey, errors, focus) {
         focus(found[0].question);
     }
     return { general, shown: found.length > 0 };
+}
+
+/** The panels and the step an element stands in. */
+const around = (element) => (element.parent ? [element.parent, ...around(element.parent)] : []);
+
+/** Everything that can show a message: fields, those of entries, rows and lines included, and the panels and steps around them. The same form with the same answers has the same ones. */
+function placesIn(survey) {
+    const fields = withInner(survey.getAllQuestions(false, false, false)).flatMap((q) => (q.getType() === "multipletext" ? [q, ...q.items.map((item) => item.editor)] : [q]));
+    return [...new Set(fields.flatMap((field) => [field, ...around(field)]))];
+}
+
+/** The messages the form shows, for a remount: each place, its name and its texts. */
+export const keepErrors = (survey) => placesIn(survey)
+    .map((element, place) => ({ place, name: element.name, texts: element.errors.map((error) => error.getText()) }))
+    .filter(({ texts }) => texts.length);
+
+/** Puts kept messages back at their places. */
+export function restoreErrors(survey, kept = []) {
+    const places = kept.length ? placesIn(survey) : [];
+    for (const { place, name, texts } of kept) {
+        const element = places[place];
+        if (element?.name === name) element.errors = texts.map((text) => new CustomError(text, element));
+    }
 }

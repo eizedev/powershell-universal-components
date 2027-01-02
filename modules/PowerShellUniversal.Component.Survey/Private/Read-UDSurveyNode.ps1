@@ -60,7 +60,9 @@ function Read-UDSurveyNode {
         # the module has no component of the app's own; the browser takes them out (Components/definition.js)
         if ($key -cin 'itemComponent', 'inputFieldComponent') { $Result.Ignored.Add($keyPath); continue }
         $holds = $keys[$key]
-        $problem = Get-UDSurveyKeyProblem -Key $key -Value $Node[$key]
+        # the text of an option, a row or a column without a value is its value
+        $means = $key -ceq 'text' -and $keys.ContainsKey('value') -and -not $Node.Contains('value') ? 'value' : $key
+        $problem = Get-UDSurveyKeyProblem -Key $means -Value $Node[$key]
         if ($problem) { $Result.Problems.Add(('{0}: {1}.' -f $keyPath, $problem)); continue }
         if ($holds -eq '?') {
             $text = [string]$Node[$key]

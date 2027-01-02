@@ -194,6 +194,16 @@ test("a list that failed: Try again under the field, tied to it for screen reade
     await expect(box).not.toHaveAttribute("aria-describedby", new RegExp(id));
 });
 
+test("a list in an old tab says to reload the page, and offers no Try again", async ({ page }) => {
+    await openForm(page, { elements: [{ type: "dropdown", name: "list", title: "list" }] }, {
+        lists: [{ field: "list", group: "", prop: "options1", dependsOn: [], itemDependsOn: [] }],
+        scripts: { options1: () => ({}) }
+    });
+    const status = page.locator("#form .udsv-status-error");
+    await expect(status).toContainText("The server no longer knows this page.");
+    await expect(status.getByRole("button")).toHaveCount(0);
+});
+
 // without -Id the form gets a GUID, and most of them start with a digit
 for (const id of ["9b2f6c1e-0d4a-4c57-8a31-5e7d90c2b614", "9-order", "survey-network", "order.new: 1 #a", "a\"]'\\b", "-1"]) {
     test(`a form works with any -Id: ${id}`, async ({ page }) => {
@@ -402,9 +412,9 @@ test("on a touch screen every field and button is 44 px high, and a tap above a 
     const choices = ["red", "blue"];
     await openForm(page, { elements: [
         text("t"), ...dates.map((inputType) => text(inputType, { inputType })), { type: "dropdown", name: "d", choices }, { type: "buttongroup", name: "bg", choices }, { type: "checkbox", name: "cb", choices },
-        { type: "paneldynamic", name: "pd", panelCount: 1, templateElements: [text("x")] }, { type: "file", name: "f" }, { type: "boolean", name: "one", renderAs: "checkbox" }
+        { type: "paneldynamic", name: "pd", panelCount: 1, templateElements: [text("x")] }, { type: "file", name: "f" }, { type: "boolean", name: "one", renderAs: "checkbox" }, { type: "ranking", name: "rank", choices, rankDropdownEnabled: true }
     ] });
-    const controls = page.locator("#form").locator(".sd-formbox, .sv-button-group, .sd-paneldynamic__btn, .sd-file__choose-btn, .sd-navigation__complete-btn");
+    const controls = page.locator("#form").locator(".sd-formbox, .sv-button-group, .sd-paneldynamic__btn, .sd-file__choose-btn, .sv-ranking-item__rank-dropdown-control, .sd-navigation__complete-btn");
     await expect(controls.first()).toBeVisible();
     const heights = await controls.evaluateAll((all) => all.filter((e) => e.offsetWidth > 0).map((e) => [e.className.split(" ").slice(0, 2).join(" "), Math.round(e.getBoundingClientRect().height)]));
     expect(heights.length).toBeGreaterThan(7);
@@ -445,3 +455,69 @@ for (const [name, css, colour] of [["the edge of a field", "", "rgb(128, 128, 12
         }
     });
 }
+
+test("messages stay when PSU mounts the form anew: at a field, above the step, and a field left empty", async ({ page }) => {
+    const refused = [{ type: "ud-survey-error", field: "b", message: "Taken" }, { type: "ud-survey-error", field: "", message: "The server is full." }];
+    await openForm(page, { elements: [text("a", { isRequired: true }), text("b")] }, { scripts: { onFinish: () => refused } });
+    await button(page, "Finish").click();
+    await expect(page.getByText("Please fill in this field.")).toBeVisible();
+    await page.evaluate(() => window.mount());
+    await expect(page.getByText("Please fill in this field.")).toBeVisible();
+    await field(page, "a").fill("x");
+    await button(page, "Finish").click();
+    for (const round of [1, 2]) {
+        await expect(page.getByText("Taken"), `round ${round}`).toBeVisible();
+        await expect(page.getByText("The server is full."), `round ${round}`).toBeVisible();
+        await page.evaluate(() => window.mount());
+    }
+    await field(page, "b").fill("y");
+    await field(page, "a").focus();
+    await expect(page.getByText("Taken")).toHaveCount(0);
+    await page.evaluate(() => window.mount());
+    await expect(field(page, "b")).toHaveValue("y");
+    await expect(page.getByText("Taken")).toHaveCount(0);
+});
+
+test("a currency mask shows its prefix and suffix, and the script gets the number", async ({ page }) => {
+    const { calls } = await openForm(page, { elements: [text("budget", { maskType: "currency", maskSettings: { prefix: "EUR ", suffix: " net" } })] }, { scripts: { onFinish: () => [] } });
+    await field(page, "budget").pressSequentially("1234");
+    await expect(field(page, "budget")).toHaveValue("EUR 1,234 net");
+    await button(page, "Finish").click();
+    await expect.poll(() => calls.at(-1)?.data.Context).toEqual({ budget: 1234 });
+});
+
+test("a ranking is sorted by dragging, with the arrow keys and from the list of each entry", async ({ page }) => {
+    const choices = ["red", "green", "blue"];
+    const { calls } = await openForm(page, { elements: [{ type: "ranking", name: "plain", choices, defaultValue: choices }, { type: "ranking", name: "listed", choices, defaultValue: choices, rankDropdownEnabled: true }] }, { scripts: { onFinish: () => [{ type: "ud-survey-error", field: "", message: "Again" }] } });
+    const entries = (name) => page.locator(`#form [data-name=${name}] .sv-ranking-item`);
+    const entry = (name, label) => entries(name).filter({ hasText: label });
+    const sent = async (name) => {
+        const count = calls.length;
+        await button(page, "Finish").click();
+        await expect.poll(() => calls.length).toBe(count + 1);
+        // the form moves the focus there last
+        await expect(page.getByRole("alert")).toBeFocused();
+        return calls.at(-1).data.Context[name];
+    };
+    await expect(page.getByRole("button", { name: "Rank for" })).toHaveCount(3);
+
+    await page.getByRole("button", { name: "Rank for blue" }).click();
+    await page.locator(".sv-popup, .sd-list, .sv-list").getByText("1", { exact: true }).click();
+    await expect(entries("listed").first()).toContainText("blue");
+    expect(await sent("listed")).toEqual(["blue", "red", "green"]);
+
+    await entry("plain", "red").focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(entries("plain").first()).toContainText("green");
+    expect(await sent("plain")).toEqual(["green", "red", "blue"]);
+
+    const from = await entry("plain", "blue").boundingBox();
+    const to = await entry("plain", "green").boundingBox();
+    await page.mouse.move(from.x + 60, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 60, from.y, { steps: 5 });
+    await page.mouse.move(to.x + 60, to.y + 4, { steps: 15 });
+    await page.mouse.up();
+    await expect(entries("plain").first()).toContainText("blue");
+    expect(await sent("plain")).toEqual(["blue", "green", "red"]);
+});

@@ -103,13 +103,13 @@ test("the definition: no reserved name and no component of its own; an answer ma
         triggers: [{ type: "setvalue", setToName: "prototype" }],
         elements: [
             { type: "text", name: "constructor" },
-            { type: "dropdown", name: "a", itemComponent: "x", inputFieldComponent: "y", choices: ["prototype", { value: "constructor", text: "C" }, " __proto__ |P", "b"], defaultValue: "prototype" },
+            { type: "dropdown", name: "a", itemComponent: "x", inputFieldComponent: "y", choices: ["prototype", { value: "constructor", text: "C" }, " __proto__ |P", "b", { text: "constructor" }, { text: "constructor", type: "x" }, { value: "c", text: "constructor" }], validators: [{ type: "expression", text: "constructor" }], defaultValue: "prototype" },
             { type: "matrix", name: "m", rows: ["itemComponent", ["prototype"]], defaultValue: { itemComponent: 1 } }
         ]
     });
     assert.deepEqual(triggers, [{ type: "setvalue" }]);
     assert.deepEqual(elements.map((e) => e.name), ["a", "m"]);
-    assert.deepEqual([elements[0].choices, elements[0].defaultValue, "itemComponent" in elements[0], "inputFieldComponent" in elements[0]], [["b"], "prototype", false, false]);
+    assert.deepEqual([elements[0].choices, elements[0].defaultValue, "itemComponent" in elements[0], "inputFieldComponent" in elements[0], elements[0].validators.length], [["b", { value: "c", text: "constructor" }], "prototype", false, false, 1]);
     assert.deepEqual([elements[1].rows, elements[1].defaultValue], [["itemComponent"], { itemComponent: 1 }]);
     assert.deepEqual(Object.keys(parseAnswer('{"a":{"__proto__":{"x":1},"b":2},"constructor":1}')), ["a"]);
     assert.deepEqual(Object.keys(parseAnswer('{"a":{"__proto__":{"x":1},"b":2}}').a), ["b"]);

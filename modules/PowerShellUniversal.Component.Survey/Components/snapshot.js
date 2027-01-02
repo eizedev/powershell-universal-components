@@ -67,6 +67,8 @@ const PARTS = {
 
 /** The value of one visible question, or undefined. */
 function valueOf(question, options) {
+    // an answer that nobody has compared with the options yet (dependents.js)
+    if (question.keepIncorrectValues) return undefined;
     const { value } = question;
     const type = question.getType();
     // a repeating group can show entries before it has a value

@@ -19,7 +19,7 @@ ReactElementFactory.Instance.registerElement("udsv-question", (props) => React.c
 
 /*
  * PSU remounts the component on a light/dark switch and when a modal opens (shared/js/handOver.js): the
- * new one takes over answers, step, review, loaded lists, an -OnValidateStep or -OnFinish that still runs
+ * new one takes over answers, messages, step, review, loaded lists, an -OnValidateStep or -OnFinish that still runs
  * and the finished state.
  */
 const handOver = createHandOver();
@@ -81,6 +81,7 @@ function useForm(props, mode, root, focus) {
     const [view, setView] = useState(NO_FORM);
     const change = useCallback((part) => setView((before) => ({ ...before, ...part })), []);
     const finished = useRef(null);
+    const message = useRef(null);
     const key = formKey(props);
     useLayoutEffect(() => {
         const { id, definition } = latest.current;
@@ -94,7 +95,10 @@ function useForm(props, mode, root, focus) {
             endpoint: (name) => latest.current[name],
             ui: {
                 focus,
-                say: (message) => change({ message }),
+                say(text) {
+                    message.current = text;
+                    change({ message: text });
+                },
                 busy: (busy) => change({ busy }),
                 finishing: (finishing) => change({ finishing }),
                 finished(components) {
@@ -105,11 +109,12 @@ function useForm(props, mode, root, focus) {
             }
         });
         finished.current = kept?.finished ?? null;
+        message.current = kept?.message ?? null;
         // the form exists only from here on, and has to be drawn before the browser paints
-        setView({ ...NO_FORM, form, finished: finished.current, review: form.survey.isShowingPreview, fontSize });
+        setView({ ...NO_FORM, form, message: message.current, finished: finished.current, review: form.survey.isShowingPreview, fontSize });
         form.resume();
         return () => {
-            handOver.give(id, { definition, form: form.keep(document.activeElement), finished: finished.current });
+            handOver.give(id, { definition, form: form.keep(document.activeElement), finished: finished.current, message: message.current });
             form.dispose();
         };
         // the mode of a form that stays is set below

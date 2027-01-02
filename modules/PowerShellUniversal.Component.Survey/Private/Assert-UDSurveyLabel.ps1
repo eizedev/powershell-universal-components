@@ -13,7 +13,7 @@ function Assert-UDSurveyLabel {
     param([Parameter(Mandatory)][hashtable]$Labels)
 
     # LABEL_KEYS in Components/labels.js; tests/powershell/Survey.Tests.ps1 compares them
-    $keys = 'back', 'next', 'review', 'edit', 'required', 'loading', 'waiting', 'listFailed', 'retry', 'checkFailed', 'finishFailed', 'finished', 'notAllowed', 'step', 'select', 'add', 'remove'
+    $keys = 'back', 'next', 'review', 'edit', 'required', 'loading', 'waiting', 'listFailed', 'retry', 'checkFailed', 'finishFailed', 'pageGone', 'finished', 'notAllowed', 'step', 'select', 'add', 'remove'
     foreach ($key in $Labels.Keys) {
         if ($key -in $keys) { continue }
         $hint = $key -eq 'finish' ? 'The text of Finish is -FinishText.' : ('It takes {0}.' -f ($keys -join ', '))

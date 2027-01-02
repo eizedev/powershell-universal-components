@@ -10,6 +10,8 @@ function lineOf(form, question) {
     const list = form.statusOf(question);
     if (!list) return null;
     if (list.address) return { text: fill(form.labels.notAllowed, { address: list.address }), isError: true };
+    // trying again cannot work there
+    if (list.state === "failed" && list.isPageGone) return { text: form.labels.pageGone, isError: true };
     if (list.state === "failed") return { text: form.labels.listFailed, isError: true, canRetry: true };
     return { text: form.labels[list.state], isLoading: list.state === "loading" };
 }

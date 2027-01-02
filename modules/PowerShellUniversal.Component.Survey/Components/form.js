@@ -3,6 +3,7 @@ import { addressRule } from "../../../shared/js/address.js";
 import { frameRule, imageRule } from "./address.js";
 import { parseAnswer } from "./answer.js";
 import { runCommand } from "./commands.js";
+import { keepErrors, restoreErrors } from "./fieldErrors.js";
 import { safeHtml } from "./html.js";
 import { labelsOf, languageOf } from "./labels.js";
 import { createLists } from "./lists.js";
@@ -69,13 +70,14 @@ export function createForm(props, { endpoint, ui, kept, mode, fontSize }) {
     lists = createLists(survey, { sources, clearDependent: Boolean(props.clearDependent), endpoint, urls, onChange: () => ui.lists() });
     lists.take(kept?.lists);
     const answers = kept?.data ?? fittingAnswers(survey, parseAnswer(props.context), { isChecked: true });
-    if (Object.keys(answers).length) survey.mergeData(answers);
+    if (Object.keys(answers).length) lists.give(() => survey.mergeData(answers));
     if (!kept) clearUnseen(survey, lists.fieldsWithList());
     lists.update();
     const start = findStep(survey, kept?.step ?? props.activeStep);
     survey.currentPage = start ?? survey.visiblePages[0];
     const navigation = connectNavigation(survey, { lists, endpoint, labels, ui, kept });
     if (kept?.review) survey.isShowingPreview = true;
+    restoreErrors(survey, kept?.errors);
     return {
         survey,
         lists,
@@ -99,8 +101,9 @@ export function createForm(props, { endpoint, ui, kept, mode, fontSize }) {
         // script that still runs
         keep(focused) {
             takeTyping(survey, focused);
+            const errors = keepErrors(survey);
             lists.release();
-            return { ...navigation.keep(), data: survey.data, step: currentStep(survey)?.name, review: survey.isShowingPreview, lists: lists.keep() };
+            return { ...navigation.keep(), data: survey.data, step: currentStep(survey)?.name, review: survey.isShowingPreview, lists: lists.keep(), errors };
         }
     };
 }

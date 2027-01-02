@@ -2,7 +2,7 @@
 // sees, complete, and filled from outside in any spelling. On the real survey-core, as survey-form.test.js.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formOf, settle, skip, source } from "./survey-form-setup.js";
+import { formOf, list, settle, skip, source } from "./survey-form-setup.js";
 
 const text = (name, visibleIf, more) => ({ type: "text", name, visibleIf, ...more });
 const cell = (name, visibleIf, more) => ({ name, cellType: "text", visibleIf, ...more });
@@ -404,4 +404,245 @@ test("typed under a condition of the row, hidden and shown again", { skip }, asy
     assert.deepEqual(plain(form.answers()), { Field: [{ Kind: "b" }] });
     type("Kind", "a");
     assert.deepEqual(plain(form.answers()), { Field: [{ Kind: "a", Secret: "s" }] });
+});
+
+test("a field with the options of another one keeps its answer, from -Context, Set-UDSurvey and after a remount", { skip }, async () => {
+    const main = (more) => list("main", { choicesFromQuestion: "pick", ...more });
+    const pick = { type: "checkbox", name: "pick" };
+    const loads = { sources: [source("pick", "pick")], scripts: { pick: async () => { await settle(5); return ["a", "b"]; } } };
+    const selected = { choicesFromQuestionMode: "selected" };
+    const group = (templateElements) => ({ type: "paneldynamic", name: "g", templateElements });
+    for (const [message, elements, options, context, expected] of [
+        ["the other one has a list", [pick, main()], loads, { pick: ["a"], main: "a" }, { pick: ["a"], main: "a" }],
+        ["a value the list does not offer", [pick, main()], loads, { pick: ["a"], main: "zz" }, { pick: ["a"] }],
+        ["through two fields, the last one first", [list("last", { choicesFromQuestion: "main" }), main(), pick], loads, { last: "b", main: "a", pick: ["a"] }, { last: "b", main: "a", pick: ["a"] }],
+        ["another spelling of a selected option", [{ ...pick, choices: ["High", "Low", "Mid"] }, main(selected)], {}, { pick: ["High", "Low"], main: "LOW" }, { pick: ["High", "Low"], main: "Low" }],
+        ["an option that is not selected", [{ ...pick, choices: ["High", "Low", "Mid"] }, main(selected)], {}, { pick: ["High"], main: "Mid" }, { pick: ["High"] }],
+        ["in a group, from a field above it", [pick, group([main()])], loads, { pick: ["a"], g: [{ main: "a" }, { main: "zz" }, { main: "b" }] }, { pick: ["a"], g: [{ main: "a" }, {}, { main: "b" }] }],
+        ["in a group, from a field of the same entry", [group([{ type: "checkbox", name: "pick" }, main({ choicesFromQuestion: "panel.pick", ...selected })])], { ...loads, sources: [source("pick", "pick", [], { group: "g" })] }, { g: [{ pick: ["a"], main: "a" }, { pick: ["a"], main: "b" }] }, { g: [{ pick: ["a"], main: "a" }, { pick: ["a"] }] }],
+        ["the entries of a group", [{ type: "paneldynamic", name: "g", templateElements: [text("n")] }, main({ choicesFromQuestion: "g", choiceValuesFromQuestion: "n" })], {}, { g: [{ n: "x" }, { n: "y" }], main: "y" }, { g: [{ n: "x" }, { n: "y" }], main: "y" }]
+    ]) {
+        const first = await formOf({ elements }, { ...options, context });
+        const early = first.keep(null);
+        const set = await formOf({ elements }, options);
+        set.set({ context });
+        await settle(30);
+        const forms = [first, set, await formOf({ elements }, { ...options, kept: first.keep(null) }), await formOf({ elements }, { ...options, kept: early })];
+        await settle(30);
+        for (const form of forms) assert.deepEqual(plain(form.answers()), expected, message);
+    }
+});
+
+test("an answer goes with the option the reader takes away from the other field", { skip }, async () => {
+    const elements = [{ type: "checkbox", name: "pick", choices: ["a", "b"] }, list("main", { choicesFromQuestion: "pick", choicesFromQuestionMode: "selected" })];
+    const form = await formOf({ elements }, { context: { pick: ["a", "b"], main: "a" } });
+    form.field("pick").value = ["b"];
+    await settle(10);
+    assert.deepEqual(plain(form.answers()), { pick: ["b"] });
+    form.field("pick").value = ["a", "b"];
+    await settle(10);
+    assert.deepEqual(plain(form.answers()), { pick: ["a", "b"] }, "it does not come back");
+});
+
+test("a waiting answer never replaces what the reader chose meanwhile, and two fields may share it", { skip }, async () => {
+    const slow = { sources: [source("pick", "pick")], scripts: { pick: async () => { await settle(20); return ["a", "b"]; } } };
+    const elements = [{ type: "checkbox", name: "pick" }, list("main", { choicesFromQuestion: "pick", showNoneItem: true })];
+    const form = await formOf({ elements }, { ...slow, context: { main: "a" } });
+    form.field("main").value = "none";
+    const early = form.keep(null);
+    const next = await formOf({ elements }, { ...slow, kept: early });
+    await settle(50);
+    for (const one of [form, next]) assert.equal(one.answers().main, "none");
+    next.set({ context: { main: "b" } });
+    assert.equal(next.answers().main, "b", "a command does replace it");
+
+    const shared = [text("kind"), { type: "checkbox", name: "one", choices: ["a"] }, { type: "checkbox", name: "two", choices: ["b"] },
+        ...["one", "two"].map((name) => list(`from ${name}`, { valueName: "v", choicesFromQuestion: name, visibleIf: `{kind} = '${name}'` }))];
+    const both = await formOf({ elements: shared }, { context: { kind: "two", v: "b" } });
+    const again = await formOf({ elements: shared }, { kept: both.keep(null) });
+    for (const one of [both, again]) assert.equal(one.answers().v, "b");
+});
+
+test("fields that take their options from each other end no form, and a chain in the wrong order keeps its answers", { skip }, async () => {
+    const circle = await formOf({ elements: [list("x", { choicesFromQuestion: "y" }), list("y", { choicesFromQuestion: "x" })] }, { context: { x: "1", y: "1" } });
+    assert.equal(circle.step(), "page1");
+    const selected = { choicesFromQuestionMode: "selected", type: "checkbox" };
+    const chain = [list("last", { ...selected, choicesFromQuestion: "main" }), list("main", { ...selected, choicesFromQuestion: "pick" }), { type: "checkbox", name: "pick", choices: ["a", "b"] }];
+    const context = { last: ["b"], main: ["a", "b"], pick: ["a", "b"] };
+    const form = await formOf({ elements: chain }, { context });
+    assert.deepEqual(plain(form.answers()), context);
+    const spelled = await formOf({ elements: chain }, { context: { last: ["B"], main: ["A", "B"], pick: ["A", "B"] } });
+    assert.deepEqual(plain(spelled.answers()), context);
+});
+
+test("a given answer that waits for its options belongs to its entry, and a later command or the reader replaces it", { skip }, async () => {
+    const slow = { sources: [source("pick", "pick")], scripts: { pick: async () => { await settle(20); return ["a", "b", "c"]; } } };
+    const pick = { type: "checkbox", name: "pick" };
+    const main = list("main", { choicesFromQuestion: "pick", showNoneItem: true });
+    const group = { type: "paneldynamic", name: "g", templateElements: [text("host"), main] };
+    const g = [{ host: "web", main: "a" }, { host: "db", main: "b" }, { host: "mail", main: "c" }];
+
+    const form = await formOf({ elements: [pick, group] }, { ...slow, context: { g } });
+    form.field("g").removePanel(0);
+    const next = await formOf({ elements: [pick, group] }, { ...slow, kept: form.keep(null) });
+    form.field("g").addPanel();
+    await settle(60);
+    assert.deepEqual(plain(form.answers()), { g: [g[1], g[2], {}] });
+    assert.deepEqual(plain(next.answers()), { g: [g[1], g[2]] });
+
+    for (const [change, expected] of [
+        [(f) => f.set({ context: { main: null } }), undefined],
+        [(f) => { f.set({ context: { main: "b" } }); f.set({ context: { main: "a" } }); }, "a"],
+        [(f) => { f.field("main").value = "none"; }, "none"],
+        [async (f) => { f.field("main").value = "none"; await settle(1); f.field("main").clearValue(); }, undefined]
+    ]) {
+        const one = await formOf({ elements: [pick, main] }, { ...slow, context: { main: "a" } });
+        await change(one);
+        const other = await formOf({ elements: [pick, main] }, { ...slow, kept: one.keep(null) });
+        await settle(60);
+        for (const each of [one, other]) assert.equal(each.answers().main, expected);
+    }
+});
+
+test("an answer nobody can compare with the options is never sent", { skip }, async () => {
+    const scripts = { pick: () => ["a", "b"] };
+    const main = list("main", { choicesFromQuestion: "pick" });
+    const pick = { type: "checkbox", name: "pick" };
+    const site = list("site", { choices: ["x", "y"], isRequired: true });
+    for (const [message, elements, options] of [
+        ["the other field is hidden", [text("kind"), { ...pick, visibleIf: "{kind} = 'z'" }, main], { scripts }],
+        ["its list waits for the reader", [site, pick, main], { scripts, sources: [source("pick", "pick", ["site"])] }],
+        ["its list failed, and then it was hidden", [text("kind"), { ...pick, visibleIf: "{kind} empty" }, main], { scripts: { pick: () => ({}) } }]
+    ]) {
+        const form = await formOf({ elements }, { sources: [source("pick", "pick")], ...options, context: { main: "a" } });
+        if (message.includes("failed")) {
+            form.field("kind").value = "k";
+            await settle(5);
+        }
+        assert.equal(form.answers().main, undefined, message);
+    }
+
+    const shared = [site, { ...pick, name: "one" }, { ...pick, name: "two", choices: ["b"] },
+        ...["one", "two"].map((name) => list(`from ${name}`, { valueName: "v", choicesFromQuestion: name, visible: name === "two" }))];
+    const form = await formOf({ elements: shared }, { scripts, sources: [source("one", "pick", ["site"])], context: { v: "b" } });
+    form.set({ context: { two: ["b"] } });
+    await settle(5);
+    assert.equal(form.answers().v, "b", "a hidden field takes nothing from the one that is shown");
+});
+
+test("a list that failed keeps the answer for Try again", { skip }, async () => {
+    let asked = 0;
+    const form = await formOf({ elements: [{ type: "checkbox", name: "pick" }, list("main", { choicesFromQuestion: "pick" })] }, {
+        sources: [source("pick", "pick")], scripts: { pick: () => (asked++ ? ["a"] : {}) }, context: { main: "a" }
+    });
+    await settle(5);
+    assert.equal(form.state("pick"), "failed");
+    form.retry(form.field("pick"));
+    await settle(5);
+    assert.deepEqual([form.state("pick"), form.answers().main], ["loaded", "a"]);
+});
+
+test("until the options are there no script gets the answer, and Finish waits for them, in a repeating group too", { skip }, async () => {
+    const late = (answer) => async () => { await settle(40); return answer; };
+    const main = list("main", { choicesFromQuestion: "pick" });
+    const pick = { type: "checkbox", name: "pick" };
+    const steps = { pages: [{ name: "one", elements: [main, text("n")] }, { name: "two", elements: [pick] }] };
+    const other = list("other");
+    for (const [value, expected] of [["a", "a"], ["zz", undefined]]) {
+        const form = await formOf(steps, {
+            sources: [source("pick", "pick")], scripts: { pick: late(["a", "b"]), onValidateStep: () => null }, context: { main: value }
+        });
+        assert.equal(form.answers().main, undefined);
+        form.survey.nextPage();
+        await settle(10);
+        assert.equal(form.called("onValidateStep").length, 0, "Next waits");
+        await settle(60);
+        assert.equal(form.called("onValidateStep")[0].Context.main, expected);
+
+        const dependent = await formOf({ elements: [pick, main, other] }, {
+            sources: [source("pick", "pick"), source("other", "other", ["main"])], scripts: { pick: late(["a", "b"]), other: () => ["o"] }, context: { main: value }
+        });
+        await settle(80);
+        assert.deepEqual(dependent.called("other").map((call) => call.Context.main), [expected]);
+
+        const group = { type: "paneldynamic", name: "g", templateElements: [pick, { ...main, choicesFromQuestion: "panel.pick" }] };
+        const grouped = await formOf({ elements: [group] }, {
+            sources: [source("pick", "pick", [], { group: "g" })], scripts: { pick: late(["a", "b"]), onFinish: () => [] }, context: { g: [{ main: value }] }
+        });
+        await grouped.finish(100);
+        assert.deepEqual(grouped.called("onFinish").map((call) => call.Context.g?.[0]?.main), [expected]);
+    }
+    const failed = await formOf({ elements: [{ type: "paneldynamic", name: "g", templateElements: [list("disk")] }] }, {
+        sources: [source("disk", "disk", [], { group: "g" })], scripts: { disk: () => { throw new Error("down"); }, onFinish: () => [] }, context: { g: [{ disk: "old" }] }
+    });
+    await failed.finish(50);
+    assert.deepEqual([failed.called("onFinish").length, failed.focused.at(-1)], [0, "status:disk"]);
+});
+
+test("Set-UDSurvey sets every answer of a chain in which each one clears the next (-ClearOn), in any order of the values", { skip }, async () => {
+    const orders = (names) => names.length < 2 ? [names] : names.flatMap((name) => orders(names.filter((one) => one !== name)).map((rest) => [name, ...rest]));
+    const names = ["vcenter", "datacenter", "cluster", "host"];
+    const elements = names.map((name, i) => text(name, undefined, i ? { resetValueIf: `{${names[i - 1]}} notempty or {${names[i - 1]}} empty` } : {}));
+    const first = { vcenter: "vc1", datacenter: "DC1", cluster: "Prod", host: "h1" };
+    for (const next of [{ vcenter: "vc2", datacenter: "DC1", cluster: "Test", host: "h2" }, { vcenter: "vc2", datacenter: "DC2", cluster: "Test", host: "h2" }]) {
+        for (const order of orders(names)) {
+            const form = await formOf({ elements });
+            form.survey.data = first;
+            form.set({ context: Object.fromEntries(order.map((name) => [name, next[name]])) });
+            await settle(1);
+            assert.deepEqual(plain(form.answers()), next, order.join());
+        }
+    }
+});
+
+test("Set-UDSurvey ends with a value the form refuses, and with two fields that clear each other", { skip }, async () => {
+    const refusing = await formOf({ elements: [text("a"), text("b", undefined, { resetValueIf: "{b} = 'no'" })] });
+    refusing.set({ context: { a: "1", b: "no" } });
+    assert.equal(refusing.answers().a, "1");
+    const either = (name, other) => text(name, undefined, { resetValueIf: `{${other}} notempty` });
+    const form = await formOf({ elements: [either("a", "b"), either("b", "a"), text("c")] });
+    form.set({ context: { a: "1", b: "2", c: "3" } });
+    assert.equal(form.answers().c, "3");
+});
+
+test("a list that depends on the field that takes its options from it ends no form", { skip }, async () => {
+    const form = await formOf({ elements: [{ type: "checkbox", name: "pick" }, list("main", { choicesFromQuestion: "pick" })] }, {
+        sources: [source("pick", "pick", ["main"])], scripts: { pick: () => ["a"] }, context: { main: "a" }
+    });
+    assert.equal(form.step(), "page1");
+});
+
+test("answers taken from a list that loads go with the answer it depends on", { skip }, async () => {
+    const elements = [list("site", { choices: ["x", "y"], isRequired: true }), { type: "checkbox", name: "pick" }, list("main", { choicesFromQuestion: "pick" })];
+    const scripts = { pick: async () => { await settle(20); return ["a", "b"]; } };
+    const form = await formOf({ elements }, { sources: [source("pick", "pick", ["site"])], scripts, context: { site: "x", main: "a" } });
+    form.field("site").clearValue();
+    await settle(1);
+    form.field("site").value = "y";
+    await settle(50);
+    assert.deepEqual(plain(form.answers()), { site: "y" });
+});
+
+test("an answer two fields share stays until the reader says which of them is shown", { skip }, async () => {
+    const elements = [text("kind"), { type: "checkbox", name: "one", choices: ["a"] }, { type: "checkbox", name: "two", choices: ["b"] },
+        ...["one", "two"].map((name) => list(`from ${name}`, { valueName: "v", choicesFromQuestion: name, visibleIf: `{kind} = '${name}'` }))];
+    const form = await formOf({ elements }, { context: { v: "b" } });
+    form.field("kind").value = "two";
+    await settle(10);
+    assert.equal(form.answers().v, "b");
+});
+
+test("answers for a large group are given at once", { skip }, async () => {
+    const elements = [{ type: "checkbox", name: "pick", choices: ["a"] }, { type: "paneldynamic", name: "g", templateElements: [list("main", { choicesFromQuestion: "pick" })] }];
+    const g = Array.from({ length: 300 }, () => ({ main: "a" }));
+    const scripts = { pick: async () => { await settle(5); return ["a"]; } };
+    for (const options of [{}, { sources: [source("pick", "pick")], scripts }]) {
+        const form = await formOf({ elements }, { ...options, context: {} });
+        let changes = 0;
+        form.field("g").survey.onValueChanged.add(() => changes++);
+        form.set({ context: { g } });
+        await settle(30);
+        assert.deepEqual(plain(form.answers().g), g);
+        assert.ok(changes < 10, `${changes} changes`);
+    }
 });

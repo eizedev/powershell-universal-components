@@ -5,7 +5,8 @@ description: "Light and dark forms in the app's colours with the --psu-survey-* 
 
 # Themes
 
-The form follows the app's light and dark switch. Every colour, size, and font comes from a CSS custom
+The form follows the app's light and dark switch, and keeps its answers, its messages, and its step. It keeps them
+also in a modal that PSU draws again. Every colour, size, and font comes from a CSS custom
 property with a light and a dark default, so an app's stylesheet can change the form. For each value, the
 first one set wins:
 

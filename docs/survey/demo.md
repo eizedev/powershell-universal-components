@@ -83,7 +83,7 @@ names what is wrong, so no answer goes unchecked.
 ![Incident review page in the dark theme: a service list, a rating from 1 to 5 and a question that shows for a severe incident, and the open panel Code of this example shows the JSON definition with the rating](../assets/survey-showcase-incident-dark.png#only-dark)
 
 **Incident review** is a SurveyJS definition. It uses question types that have no command: a rating, a
-table and a ranking. The list of services comes from PowerShell: [A form as JSON](schema.md).
+table and a ranking with a list to choose each rank from. The list of services comes from PowerShell: [A form as JSON](schema.md).
 
 The page reads the file when it opens, so a changed text or choice needs no restart. A new question also needs
 its check in `Incident.Data.ps1`. Until it has one, the page stops with an error that names the question. A new

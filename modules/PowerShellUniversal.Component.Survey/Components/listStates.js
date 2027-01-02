@@ -27,11 +27,18 @@ export function createListStates(survey, { entries, urls }) {
     const stateOf = (question) => entries.get(question) ?? urls.stateOf(question);
     const isHiddenEmpty = (question) => Boolean(question[HIDE_EMPTY]) && stateOf(question)?.state === "loaded" && stateOf(question).count === 0;
 
+    /** The field whose list a kept answer waits for (dependents.js), also through several fields; null for any other field. */
+    function awaited(question, seen = new Set()) {
+        if (!question?.keepIncorrectValues || seen.has(question)) return null;
+        const source = question.data?.findQuestionByName(question.choicesFromQuestion);
+        return source && stateOf(source) ? source : awaited(source, seen.add(question));
+    }
+
     /** What the list needs from one parent: { wait } while that is open, else { value }. */
     function need(parent) {
         if (!isShown(parent) || isHiddenEmpty(parent)) return { value: null };
         const list = stateOf(parent);
-        if (list && list.state !== "loaded") return { wait: "list" };
+        if ((list && list.state !== "loaded") || parent.keepIncorrectValues) return { wait: "list" };
         if (!parent.isEmpty()) return { value: parent.value };
         // an empty list can never be answered
         if (list ? list.count > 0 : parent.isRequired) return { wait: "answer" };
@@ -45,12 +52,17 @@ export function createListStates(survey, { entries, urls }) {
         return parentsOf(survey, list).some((p) => need(p).wait === "answer" || (need(p).wait === "list" && waitsForAnswer(p)));
     }
 
-    /** Whether a list is on its way: it loads, or it waits for one that does. */
-    function isPending(question) {
+    /** Whether the options of a field are on their way: its list loads, or waits for one that does. */
+    function isPending(question, seen = new Set()) {
+        // two that wait for each other wait for nothing
+        if (seen.has(question)) return false;
+        seen.add(question);
+        const source = awaited(question);
+        if (source) return isPending(source, seen);
         const list = stateOf(question);
         if (!list || !isShown(question)) return false;
         if (list.state === "loading") return true;
-        return list.state === "waiting" && Boolean(list.source) && !parentsOf(survey, list).some((p) => need(p).wait === "answer") && parentsOf(survey, list).some(isPending);
+        return list.state === "waiting" && Boolean(list.source) && !parentsOf(survey, list).some((p) => need(p).wait === "answer") && parentsOf(survey, list).some((p) => isPending(p, seen));
     }
 
     /**

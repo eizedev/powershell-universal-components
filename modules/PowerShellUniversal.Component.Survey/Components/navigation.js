@@ -1,4 +1,4 @@
-import { callEndpoint, componentsIn, errorsIn, isFailure } from "./answer.js";
+import { callEndpoint, componentsIn, errorsIn, isFailure, notRun } from "./answer.js";
 import { createChecks } from "./checks.js";
 import { showErrors } from "./fieldErrors.js";
 import { currentStep, visibleAnswers, visibleSteps } from "./snapshot.js";
@@ -79,7 +79,7 @@ export function connectNavigation(survey, { lists, endpoint, labels, ui, kept })
         sending = null;
         ui.finishing(false);
         // both once SurveyJS has taken back the end
-        if (isFailure(answer)) setTimeout(() => complain(labels.finishFailed), 0);
+        if (isFailure(answer) || notRun(answer)) setTimeout(() => complain(notRun(answer) ? labels.pageGone : labels.finishFailed), 0);
         else if (errorsIn(answer).length) setTimeout(() => report(errorsIn(answer)), 0);
         else {
             ui.finished(componentsIn(answer));

@@ -83,7 +83,7 @@ const PARTS = {
 };
 
 /** A value as its field holds it; undefined when it says nothing to the field, which then stays as it is. */
-function valueFor(question, value, table) {
+export function valueFor(question, value, table) {
     if (value === null && isSwitch(question)) return question.getValueFalse();
     if (question.getType() === "paneldynamic" && (value || question.minPanelCount > 0)) return entriesFor(question, value);
     if (value === null || value === undefined) return value;
@@ -138,7 +138,7 @@ export function fittingAnswers(survey, context, { isChecked = false } = {}) {
 }
 
 /** Questions with those of their entries and rows; SurveyJS itself lists none of a hidden row. */
-function withInner(questions) {
+export function withInner(questions) {
     return questions.flatMap((question) => {
         if (question.getType() === "paneldynamic") return [question, ...withInner(question.panels.flatMap((panel) => panel.questions))];
         if (!["matrixdynamic", "matrixdropdown"].includes(question.getType())) return [question];

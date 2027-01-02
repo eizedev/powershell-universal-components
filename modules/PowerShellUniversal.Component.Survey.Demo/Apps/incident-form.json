@@ -51,6 +51,7 @@
           "type": "ranking",
           "name": "prevention",
           "title": "What would have helped most? Best first.",
+          "rankDropdownEnabled": true,
           "choices": ["An earlier alert", "A tested rollback", "A second pair of eyes", "Better documentation"]
         },
         { "type": "comment", "name": "action", "title": "What do we change?", "isRequired": true }

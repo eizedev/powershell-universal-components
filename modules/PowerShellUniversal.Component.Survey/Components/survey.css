@@ -111,8 +111,8 @@
         --udsv-control-height: max(var(--psu-survey-control-height, var(--psu-default-survey-control-height)), var(--udsv-touch-size));
     }
 
-    /* SurveyJS's small buttons: add, remove and choose a file; the ones inside a field have the field around them */
-    .udsv :is(.udsv-button, .sd-paneldynamic__btn, .sd-matrixdynamic__btn, .sd-file__choose-btn) {
+    /* SurveyJS's small buttons: add, remove, choose a file and a rank; the ones inside a field have the field around them */
+    .udsv :is(.udsv-button, .sd-paneldynamic__btn, .sd-matrixdynamic__btn, .sd-file__choose-btn, .sv-ranking-item__rank-dropdown-control) {
         box-sizing: border-box;
         min-height: var(--udsv-touch-size);
     }

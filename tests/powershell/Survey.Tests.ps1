@@ -210,6 +210,25 @@ Describe 'New-UDSurveyField and New-UDSurveyGroup' {
     }
 }
 
+Describe 'Error texts' {
+    It 'shows a <what> as plain text, with angle quotes in place of angle brackets' -ForEach @(
+        @{ what = 'value'; script = { New-UDSurveyField -Name n -Type Number -Value 'a <b> text' } }
+        @{ what = 'name'; script = { New-UDSurveyField -Name 'a <b> text' } }
+        @{ what = 'definition key'; script = { New-UDSurvey -Definition @{ elements = @(@{ type = 'text'; name = 'n'; 'a <b> text' = 1 }) } } }
+        @{ what = 'field of an option list'; script = { New-UDSurvey -Definition @{ elements = @(@{ type = 'dropdown'; name = 'n' }) } -LoadOptions @{ 'a <b> text' = { 1 } } } }
+    ) {
+        $problem = { & $script } | Should -Throw -PassThru
+        $problem.Exception.Message | Should -Match ('a {0}b{1} text' -f [char]0x2039, [char]0x203A)
+        $problem.Exception.Message | Should -Not -Match '[<>]'
+    }
+
+    It 'raises every error through Stop-UDSurvey, except in the scripts PSU gets as text' {
+        $module = Join-Path $PSScriptRoot '../../modules/PowerShellUniversal.Component.Survey'
+        $throws = Get-ChildItem "$module/Public/*.ps1", "$module/Private/*.ps1" | Where-Object { $_.Name -notin 'Stop-UDSurvey.ps1', 'ConvertTo-UDSurveyOption.ps1', 'Register-UDSurveyEndpoint.ps1' } | Select-String -Pattern '^\s*(throw|Write-Error)\b|[{;]\s*(throw|Write-Error)\b'
+        $throws | Should -BeNullOrEmpty
+    }
+}
+
 Describe 'ConvertTo-UDSurveyDefinition' {
     It 'gives the JSON New-UDSurvey takes, and names the lists it cannot hold' {
         $content = { New-UDSurveyStep -Name s -Label 'Step' -Content { New-UDSurveyField -Name a -Type Select -LoadOptions { 1 } } }

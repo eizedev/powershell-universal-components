@@ -1,5 +1,6 @@
-import { callEndpoint, isFailure } from "./answer.js";
+import { callEndpoint, isFailure, notRun } from "./answer.js";
 import { HIDE_EMPTY } from "./definition.js";
+import { createDependents } from "./dependents.js";
 import { createHolding, dropUnoffered } from "./listAnswers.js";
 import { createListStates, isShown, parentsOf } from "./listStates.js";
 import { withoutReserved } from "./reserved.js";
@@ -11,7 +12,7 @@ import { entryAnswers, visibleAnswers } from "./snapshot.js";
  *
  *   waiting   an answer it depends on is missing
  *   loading   the script runs; the newest request counts, late answers of older ones are dropped
- *   failed    the script failed; the reader can try again
+ *   failed    the script failed, or PSU no longer knows the page (isPageGone); the reader can try again
  *   loaded    the options are there, possibly none
  *
  * An answer the field does not show is none (listAnswers.js).
@@ -52,6 +53,19 @@ function createWaiters() {
     };
 }
 
+/** Runs something once after everything that happens in this task, such as the conditions of a change. */
+function onceAfterTask(run) {
+    let scheduled = false;
+    return () => {
+        if (scheduled) return;
+        scheduled = true;
+        queueMicrotask(() => {
+            scheduled = false;
+            run();
+        });
+    };
+}
+
 /**
  * @param {object} survey the model
  * @param {{ sources: object[], clearDependent: boolean, endpoint: (prop: string) => Function, urls: { stateOf: (question: object) => object | null }, onChange: () => void }} options
@@ -60,12 +74,12 @@ export function createLists(survey, { sources, clearDependent, endpoint, urls, o
     /** @type {Map<object, { source: object, panel: object | null, state: string, key: string | null, turn: number, count: number, choices: object[] | null, held: unknown, own: object[], hasLoaded: boolean }>} `held` is an answer that waits for the list, `own` the field's options without it, `hasLoaded` whether the field shows those of the list */
     const entries = new Map();
     let handed = {};
-    let scheduled = false;
     const waiters = createWaiters();
 
     const states = createListStates(survey, { entries, urls });
     const { stateOf, statusOf, isHiddenEmpty, need, waitsForAnswer, isPending } = states;
     const { giveBack, holdBack } = createHolding(survey, states);
+    const dependents = createDependents(survey, states);
 
     function notify() {
         waiters.check();
@@ -95,7 +109,7 @@ export function createLists(survey, { sources, clearDependent, endpoint, urls, o
         const payload = { Context: visibleAnswers(survey), ...(entry.panel ? { Item: entryAnswers(entry.panel) } : {}) };
         callEndpoint(endpoint(entry.source.prop), payload).then((answer) => {
             if (turn !== entry.turn || entries.get(question) !== entry) return;
-            if (isFailure(answer)) entry.state = "failed";
+            if (isFailure(answer) || notRun(answer)) Object.assign(entry, { state: "failed", isPageGone: notRun(answer) });
             else show(question, entry, withoutReserved((Array.isArray(answer) ? answer : [answer]).filter((c) => c !== null && c !== undefined)));
             update();
         });
@@ -135,27 +149,20 @@ export function createLists(survey, { sources, clearDependent, endpoint, urls, o
      * @param {{ isGiven?: boolean }} options answers were given from outside, so loaded lists look at them again
      */
     function update({ isGiven = false } = {}) {
-        for (let round = 0, changed = true; changed && round <= entries.size + 1; round++) {
+        for (let round = 0, changed = true; changed && round <= entries.size + 2; round++) {
             syncEntries(survey, sources, entries);
             changed = false;
             // all of them first: a script that loads a list gets the answers
             for (const [question, entry] of entries) if (holdBack(question, entry)) changed = true;
             for (const [question, entry] of entries) if (updateEntry(question, entry, isGiven)) changed = true;
+            // a list may depend on an answer that is free now
+            if (dependents.update()) changed = true;
         }
         for (const question of survey.getAllQuestions(false, false, true)) if (question[HIDE_EMPTY]) question.hideIfChoicesEmpty = isHiddenEmpty(question);
         notify();
     }
 
-    /** `update` once after everything that happens in this task, such as the conditions of a change. */
-    function schedule() {
-        if (scheduled) return;
-        scheduled = true;
-        queueMicrotask(() => {
-            scheduled = false;
-            update();
-        });
-    }
-
+    const schedule = onceAfterTask(update);
     const events = ["onValueChanged", "onQuestionVisibleChanged", "onPanelVisibleChanged", "onPageVisibleChanged", "onDynamicPanelAdded", "onDynamicPanelRemoved"];
     for (const name of events) survey[name].add(schedule);
 
@@ -190,6 +197,8 @@ export function createLists(survey, { sources, clearDependent, endpoint, urls, o
         release() {
             for (const [question, entry] of entries) giveBack(question, entry);
         },
+        /** Runs what gives answers from outside; `update` comes after it (dependents.js). */
+        give: dependents.give,
         /** What a remount needs so that no loaded list is asked for again. */
         keep: () => Object.fromEntries([...entries.values()].filter((e) => e.state === "loaded").map((e) => [handKey(survey, e), { key: e.key, choices: e.choices }])),
         take(kept) {
