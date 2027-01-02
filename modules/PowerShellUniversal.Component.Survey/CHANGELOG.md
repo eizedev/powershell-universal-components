@@ -20,6 +20,7 @@ All notable changes to PowerShellUniversal.Component.Survey. Format:
 - The names `__proto__`, `constructor` and `prototype` are also refused as the `text` of an option, a row or a column without a `value`.
 - A field with `choicesFromQuestion` keeps its answer while the other field's list loads, also on the light and dark switch. A ranking still loses it ([#603](https://github.com/eizedev/powershell-universal-components/issues/603)).
 - Next and Finish also wait for a list in a repeating group ([#882](https://github.com/eizedev/powershell-universal-components/issues/882)).
+- `Set-UDSurvey` left fields of a longer `-ClearOn` chain empty, depending on the order of the values ([#885](https://github.com/eizedev/powershell-universal-components/issues/885)).
 
 ## [0.1.2] - 2027-01-02
 

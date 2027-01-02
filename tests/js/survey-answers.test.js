@@ -579,14 +579,30 @@ test("until the options are there no script gets the answer, and Finish waits fo
     assert.deepEqual([failed.called("onFinish").length, failed.focused.at(-1)], [0, "status:disk"]);
 });
 
-test("Set-UDSurvey sets every answer of a chain in which each one clears the next (-ClearOn)", { skip }, async () => {
-    const after = (name, parent) => text(name, undefined, { resetValueIf: `{${parent}} notempty or {${parent}} empty` });
-    const form = await formOf({ elements: [text("vcenter"), after("datacenter", "vcenter"), after("cluster", "datacenter"), after("host", "cluster")] });
-    form.set({ context: { vcenter: "vc1", datacenter: "DC1", cluster: "Prod", host: "h1" } });
-    const next = { vcenter: "vc2", datacenter: "DC1", cluster: "Test", host: "h2" };
-    form.set({ context: next });
-    await settle(5);
-    assert.deepEqual(plain(form.answers()), next);
+test("Set-UDSurvey sets every answer of a chain in which each one clears the next (-ClearOn), in any order of the values", { skip }, async () => {
+    const orders = (names) => names.length < 2 ? [names] : names.flatMap((name) => orders(names.filter((one) => one !== name)).map((rest) => [name, ...rest]));
+    const names = ["vcenter", "datacenter", "cluster", "host"];
+    const elements = names.map((name, i) => text(name, undefined, i ? { resetValueIf: `{${names[i - 1]}} notempty or {${names[i - 1]}} empty` } : {}));
+    const first = { vcenter: "vc1", datacenter: "DC1", cluster: "Prod", host: "h1" };
+    for (const next of [{ vcenter: "vc2", datacenter: "DC1", cluster: "Test", host: "h2" }, { vcenter: "vc2", datacenter: "DC2", cluster: "Test", host: "h2" }]) {
+        for (const order of orders(names)) {
+            const form = await formOf({ elements });
+            form.survey.data = first;
+            form.set({ context: Object.fromEntries(order.map((name) => [name, next[name]])) });
+            await settle(1);
+            assert.deepEqual(plain(form.answers()), next, order.join());
+        }
+    }
+});
+
+test("Set-UDSurvey ends with a value the form refuses, and with two fields that clear each other", { skip }, async () => {
+    const refusing = await formOf({ elements: [text("a"), text("b", undefined, { resetValueIf: "{b} = 'no'" })] });
+    refusing.set({ context: { a: "1", b: "no" } });
+    assert.equal(refusing.answers().a, "1");
+    const either = (name, other) => text(name, undefined, { resetValueIf: `{${other}} notempty` });
+    const form = await formOf({ elements: [either("a", "b"), either("b", "a"), text("c")] });
+    form.set({ context: { a: "1", b: "2", c: "3" } });
+    assert.equal(form.answers().c, "3");
 });
 
 test("a list that depends on the field that takes its options from it ends no form", { skip }, async () => {

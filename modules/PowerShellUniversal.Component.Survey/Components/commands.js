@@ -2,6 +2,19 @@ import { goToStep, findStep } from "./model.js";
 import { clearUnseen, fittingAnswers } from "./restore.js";
 import { parseAnswer } from "./answer.js";
 
+/** Sets each answer the form does not hold, one after the other; returns their names. */
+function setDiffering(survey, lists, answers) {
+    const names = [];
+    lists.give(() => {
+        for (const [name, value] of answers) {
+            if (JSON.stringify(survey.getValue(name) ?? null) === JSON.stringify(value)) continue;
+            survey.setValue(name, value);
+            names.push(name);
+        }
+    });
+    return names;
+}
+
 /*
  * Set-UDSurvey: PSU publishes the changed properties of an element on the topic of its id. They are read
  * there and not from the props, so two calls in a row both take effect.
@@ -9,14 +22,12 @@ import { parseAnswer } from "./answer.js";
 function setAnswers(survey, lists, context) {
     lists.release();
     const answers = Object.entries(fittingAnswers(survey, context));
-    // twice: the first pass may clear an answer that follows another one (-ClearOn, -ClearDependent)
-    for (let pass = 0; pass < 2; pass++) {
-        lists.give(() => {
-            // one after the other: setting one may clear the next (-ClearOn)
-            for (const [name, value] of answers) {
-                if (JSON.stringify(survey.getValue(name) ?? null) !== JSON.stringify(value)) survey.setValue(name, value);
-            }
-        });
+    // Setting one answer may clear another one (-ClearOn, -ClearDependent), and the values come in any order: so
+    // again until nothing is left to set, or the same as before, which the form refuses. Each round settles one
+    // more field of a chain, so there are never more rounds than values, and one to see that it is done
+    for (let round = 0, before = null, set = null; round <= answers.length && set !== "[]" && (round === 0 || set !== before); round++) {
+        before = set;
+        set = JSON.stringify(setDiffering(survey, lists, answers));
         // before the lists ask their scripts, which get the answers
         clearUnseen(survey, lists.fieldsWithList());
         lists.update({ isGiven: true });
