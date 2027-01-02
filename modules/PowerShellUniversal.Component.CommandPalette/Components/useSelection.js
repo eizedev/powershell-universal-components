@@ -23,7 +23,7 @@ export function useSelection(sections, searching, level, text, choose, cameFrom)
     const about = `${level}/${text}`;
     const [selection, setSelection] = useState({ about, id: null, chosen: false });
     const own = selection.about === about ? rows.find((row) => row.id === selection.id && (selection.chosen || !row.step)) : null;
-    const origin = cameFrom && !(own && selection.chosen) ? rows.find((row) => (row.of ?? row).id === cameFrom) : null;
+    const origin = cameFrom && !(own && selection.chosen) ? rows.find((row) => row.id === cameFrom) : null;
     const active = origin ?? own ?? firstRow(rows, searching);
     const latest = useLatest({ rows, active, about, choose });
     // remember the first row too, so that it stays selected when a group above it arrives

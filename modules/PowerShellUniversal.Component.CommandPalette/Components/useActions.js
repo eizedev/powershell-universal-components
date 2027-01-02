@@ -16,7 +16,7 @@ export function useActions({ kbar, place, palette, text, query, retry, perform, 
     const choose = (name) => place.choose(name, place.page ? "" : text);
     // the steps of the palette itself. A key of the help is only there to be read
     const steps = { cancel: place.back, retry: (entry) => retry(entry.target), source: (entry) => choose(entry.target), force: () => place.force(query.text), key: () => {} };
-    const open = (entry) => (entry.page ? place.openPage(entry.page, entry.id) : place.enter(entry.of ?? entry));
+    const open = (entry) => (entry.page ? place.openPage(entry.page, entry.id) : place.enter(entry.of ?? entry, entry.id));
     return {
         reset,
         open,

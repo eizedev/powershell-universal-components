@@ -278,7 +278,8 @@ test("the search finds the help and its parts by their words, and not by two let
     assert.deepEqual(pages("Keys in the"), ["keys"]);
     const first = (text, hits, searching) => firstRow([...hits, ...helpFor(text, helpOf(), labels)], searching)?.id;
     const hit = { id: "hit", text: "Keyser" };
-    assert.deepEqual([first("shortcuts", [], true), first("key", [], true), first("key", [hit], true), first("key", [], false)], ["find/shortcuts", undefined, "hit", "find/shortcuts"], "the beginning of a word gives way to hits");
+    for (const text of ["key", "keys"]) assert.deepEqual([first(text, [], true), first(text, [hit], true), first(text, [hit], false)], [undefined, "hit", "hit"], "the help gives way to hits");
+    assert.deepEqual([first("shortcuts", [], false), first("keyboard", [], false)], ["find/shortcuts", "find/shortcuts"]);
 });
 
 test("a copied text from the data is no HTML in PSU's message, whether the browser copies or not", async (t) => {

@@ -40,8 +40,9 @@ export function usePlace(kbar, { open, text, root }) {
         cameFrom,
         clear,
         type: (value) => goTo(value, null),
-        enter(entry) {
-            leave(entry.id);
+        /** row: the help shows an entry in rows of its own */
+        enter(entry, row = entry.id) {
+            leave(row);
             setPage(null);
             kbar.setCurrentRootAction(entry.id);
         },

@@ -11,7 +11,7 @@ import { stepEntry } from "./view.js";
 export const HELP = "help";
 
 /** What a reader types to find a part, besides its heading. */
-const WORDS = { [HELP]: ["help"], shortcuts: ["shortcuts", "shortcut", "hotkeys", "keybindings", "bindings", "keyboard"], keys: ["keys", "keybindings", "keyboard"] };
+const WORDS = { [HELP]: ["help"], shortcuts: ["shortcuts", "hotkeys", "keybindings", "bindings", "keyboard"], keys: ["keys", "keybindings", "keyboard"] };
 
 /** An own entry in the help. `of` is the entry itself: one can stand in two parts. */
 const inPart = (part, entry) => ({ ...entry, id: `help/${part}/${entry.id}`, of: entry });
@@ -80,8 +80,7 @@ export function helpFor(text, parts, labels) {
     // two letters begin too many words
     if (typed.length < 3) return [];
     return [{ name: HELP, heading: labels.help }, ...parts.filter((part) => Object.hasOwn(WORDS, part.name))]
-        .map(({ name, heading }) => ({ name, heading, words: [...WORDS[name], heading.toLowerCase()].filter((known) => known.startsWith(typed)) }))
-        .filter(({ words }) => words.length)
-        // the whole word is a hit like any other. Its beginning can be one of something else, so that gives way to a hit
-        .map(({ name, heading, words }) => ({ ...pageEntry(name, heading, ""), id: `find/${name}`, step: words.includes(typed) ? "" : "page", source: HELP }));
+        .filter(({ name, heading }) => [...WORDS[name], heading.toLowerCase()].some((known) => known.startsWith(typed)))
+        // a step, so it gives way to hits: who types "keyboard" can mean a ticket
+        .map(({ name, heading }) => ({ ...pageEntry(name, heading, ""), id: `find/${name}`, source: HELP }));
 }
