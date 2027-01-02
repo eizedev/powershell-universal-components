@@ -455,3 +455,25 @@ for (const [name, css, colour] of [["the edge of a field", "", "rgb(128, 128, 12
         }
     });
 }
+
+test("messages stay when PSU mounts the form anew: at a field, above the step, and a field left empty", async ({ page }) => {
+    const refused = [{ type: "ud-survey-error", field: "b", message: "Taken" }, { type: "ud-survey-error", field: "", message: "The server is full." }];
+    await openForm(page, { elements: [text("a", { isRequired: true }), text("b")] }, { scripts: { onFinish: () => refused } });
+    await button(page, "Finish").click();
+    await expect(page.getByText("Please fill in this field.")).toBeVisible();
+    await page.evaluate(() => window.mount());
+    await expect(page.getByText("Please fill in this field.")).toBeVisible();
+    await field(page, "a").fill("x");
+    await button(page, "Finish").click();
+    for (const round of [1, 2]) {
+        await expect(page.getByText("Taken"), `round ${round}`).toBeVisible();
+        await expect(page.getByText("The server is full."), `round ${round}`).toBeVisible();
+        await page.evaluate(() => window.mount());
+    }
+    await field(page, "b").fill("y");
+    await field(page, "a").focus();
+    await expect(page.getByText("Taken")).toHaveCount(0);
+    await page.evaluate(() => window.mount());
+    await expect(field(page, "b")).toHaveValue("y");
+    await expect(page.getByText("Taken")).toHaveCount(0);
+});

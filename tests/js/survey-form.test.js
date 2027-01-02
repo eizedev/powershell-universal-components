@@ -563,3 +563,28 @@ test("a script PSU did not run is no success: nothing was sent, no step is passe
         assert.deepEqual(sent.said, [{ components: null }], `${JSON.stringify(answer)} comes from a script that ran`);
     }
 });
+
+test("messages at fields stay over a remount, and go with the next change of the answer", { skip }, async () => {
+    const definition = { elements: [
+        { type: "text", name: "must", isRequired: true },
+        { type: "paneldynamic", name: "servers", templateElements: [{ type: "text", name: "host" }] },
+        { type: "panel", name: "contact", isRequired: true, elements: [{ type: "text", name: "mail" }] },
+        { type: "multipletext", name: "lines", items: [{ name: "one", isRequired: true }] },
+        { type: "matrixdynamic", name: "rows", columns: [{ name: "c", cellType: "text", isRequired: true }] }
+    ] };
+    const first = await formOf(definition, { context: { servers: [{ host: "a" }, { host: "a" }], rows: [{ d: 1 }] } });
+    first.survey.validate(true, false);
+    first.set({ fieldError: { field: "servers[1].host", message: "Taken" } });
+    const messages = (form) => [form.field("must"), ...form.field("servers").panels.map((p) => p.questions[0]), form.field("lines").items[0].editor, form.field("rows").visibleRows[0].cells[0].question, form.survey.getPanelByName("contact")].map((q) => q.errors.map((e) => e.getText()));
+    const shown = messages(first);
+    assert.deepEqual([shown.map((texts) => texts.length), shown[2]], [[1, 0, 1, 1, 1, 1], ["Taken"]]);
+    const second = await formOf(definition, { kept: first.keep(null) });
+    assert.deepEqual(messages(second), shown);
+    const renamed = await formOf({ elements: definition.elements.map((e) => (e.name === "must" ? { ...e, name: "other" } : e)) }, { kept: first.keep(null) });
+    assert.equal(renamed.field("other").errors.length, 0, "a message goes to no other field");
+    second.field("must").value = "x";
+    second.field("servers").panels[1].questions[0].value = "b";
+    assert.deepEqual(messages(second).map((texts) => texts.length), [0, 0, 0, 1, 1, 1]);
+    const third = await formOf(definition, { kept: second.keep(null) });
+    assert.deepEqual(messages(third), messages(second), "an old message does not come back");
+});

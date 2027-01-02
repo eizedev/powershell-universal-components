@@ -138,7 +138,7 @@ export function fittingAnswers(survey, context, { isChecked = false } = {}) {
 }
 
 /** Questions with those of their entries and rows; SurveyJS itself lists none of a hidden row. */
-function withInner(questions) {
+export function withInner(questions) {
     return questions.flatMap((question) => {
         if (question.getType() === "paneldynamic") return [question, ...withInner(question.panels.flatMap((panel) => panel.questions))];
         if (!["matrixdynamic", "matrixdropdown"].includes(question.getType())) return [question];
