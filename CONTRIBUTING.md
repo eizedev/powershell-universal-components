@@ -104,7 +104,7 @@ enters both in the build matrix and the forms. A new module needs:
 - a label with the module's name, and the module as a choice in the issue forms and discussion
   templates (`tests/js/issue-forms.test.js` checks the choice)
 - its pages in `nav` and in one `llmstxt` section of `zensical.toml`
-- a link on the docs start page and in the root README
+- a link on the docs start page, and a section in the root README with its demo app and a link in the table of contents
 - a film in the root README, with its app in `examples/` and its scene in `docs/site/films/scenes.mjs`
   ([how to record it](docs/development/index.md#this-site)). If you cannot record it, say so in the pull request
 

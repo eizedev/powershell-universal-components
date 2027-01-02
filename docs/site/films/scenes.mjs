@@ -1,5 +1,6 @@
 // What happens in the films of the README: one scene per app in examples/. A scene names the address of the app's
 // first page, the command the film types first, the element that shows the app is ready, and what the reader does.
+// A scene with a demo ends with how to install that demo app.
 // The command is shortened for the film: $save or $filterTable stands for a script block the app writes in place.
 // Places in numbers are pixels in a window of 1440 by 900: inside a chart there is no element to name.
 
@@ -62,6 +63,7 @@ export const SCENES = {
 
     echarts: {
         app: "service-desk",
+        demo: { module: "ECharts", command: "New-UDEChartShowcase" },
         path: "tickets",
         ready: "canvas",
         command: "New-UDEChart -Data $perDay -Type bar -X Day -Y Tickets -GroupBy Team -Stacked `\n    -Height 380px -Brush -OnSelect $filterTable -OnClick $showCause",
@@ -101,6 +103,7 @@ export const SCENES = {
 
     pivot: {
         app: "weather",
+        demo: { module: "Pivot", command: "New-UDPivotShowcase" },
         path: "weather",
         ready: ".pk-field",
         command: "New-UDPivotReport -Id 'weather' -Data $weather -FieldDefaults $fields `\n    -FieldList Open -TemplateStore Browser -Height 750px",
@@ -148,6 +151,7 @@ export const SCENES = {
 
     eventcalendar: {
         app: "patch-calendar",
+        demo: { module: "EventCalendar", command: "New-UDEventCalendarShowcase" },
         path: "plan",
         ready: ".udec-event",
         command:
@@ -175,6 +179,7 @@ export const SCENES = {
 
     survey: {
         app: "server-order",
+        demo: { module: "Survey", command: "New-UDSurveyShowcase" },
         path: "order",
         ready: ".sd-root-modern",
         command:
@@ -208,6 +213,7 @@ export const SCENES = {
 
     media: {
         app: "server-rooms",
+        demo: { module: "Media", command: "New-UDMediaShowcase" },
         path: "start",
         ready: ".swiper-slide-active",
         command:
@@ -258,6 +264,7 @@ export const SCENES = {
 
     gantt: {
         app: "data-centre-move",
+        demo: { module: "Gantt", command: "New-UDGanttShowcase" },
         path: "plan",
         ready: ".wx-bar",
         command:
@@ -279,6 +286,7 @@ export const SCENES = {
 
     commandpalette: {
         app: "helpdesk",
+        demo: { module: "CommandPalette", command: "New-UDCommandPaletteShowcase" },
         path: "tickets",
         ready: ".udcommandpalette-open",
         command:
@@ -355,6 +363,7 @@ export const SCENES = {
 
     tour: {
         app: "machine-portal",
+        demo: { module: "Tour", command: "New-UDTourShowcase" },
         path: "machines",
         ready: "#machineList",
         command:

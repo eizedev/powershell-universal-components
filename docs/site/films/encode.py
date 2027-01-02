@@ -14,7 +14,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[3]
 STEP = 80  # milliseconds a frame stands at least
-LAST = 3000  # the last frame stands longer, then the film starts again
+LAST = 3000  # the last frame stands longer, then the film starts again; record.mjs may ask for another time
 QUALITY = {"media": 75}  # many pictures: 90 makes the file twice as large
 DEFAULT_QUALITY = 90
 
@@ -42,7 +42,7 @@ def read_frames(folder):
             pictures.append(picture)
             durations.append(STEP)
         last = index
-    durations[-1] = LAST
+    durations[-1] = record.get("last", LAST)
     return pictures, durations
 
 

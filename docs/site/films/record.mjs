@@ -28,7 +28,10 @@ const SIZE = { width: 1440, height: 900 };
 /** The first frames after a page change still show the page before. */
 const SETTLE = 150;
 
-/** The colours of the page that types a command, per theme. */
+/** How long the last picture of a film stands, in milliseconds, when it says how to install the demo app. */
+const READ_CARD = 6000;
+
+/** The colours of the pages that show a command, per theme. */
 const PAPER = {
     light: { page: "#f0f2f7", card: "#fff", text: "#1f2328", command: "#0550ae", parameter: "#57606a", variable: "#8250df" },
     dark: { page: "#121212", card: "#1e1e1e", text: "#d4d4d4", command: "#dcdcaa", parameter: "#9cdcfe", variable: "#4ec9b0" },
@@ -36,23 +39,31 @@ const PAPER = {
 
 /** Splits a command into its words, each with the colour it gets. */
 function colourWords(command) {
-    const words = command.matchAll(/(?<command>\w+-UD\w+)|(?<parameter>\s-[A-Za-z]+)|(?<variable>\$\w+)|(?<text>'[^']*'|[\s\S])/g);
+    const words = command.matchAll(/(?<command>\w+-(?:UD|PS)\w+)|(?<parameter>\s-[A-Za-z]+)|(?<variable>\$\w+)|(?<text>'[^']*'|[\s\S])/g);
     return [...words].map(({ groups }) => {
         const kind = Object.keys(groups).find((name) => groups[name] !== undefined);
         return { kind, text: groups[kind] };
     });
 }
 
-/** Shows an empty page and types the command into it. */
-async function typeCommand(page, command, theme) {
+/** Shows an empty page with the card that commands stand in. */
+async function showCard(page, content, theme) {
     const colour = PAPER[theme];
     await page.setContent(`<style>
         body { margin: 0; height: 100vh; display: grid; place-items: center; background: ${colour.page} }
-        pre { box-sizing: border-box; width: 1240px; min-height: 190px; margin: 0; padding: 44px 48px; border-radius: 12px;
-            background: ${colour.card}; color: ${colour.text}; box-shadow: 0 2px 12px #0003; font: 500 23px/1.9 ui-monospace, Menlo, monospace }
+        .card { box-sizing: border-box; width: 1240px; min-height: 190px; padding: 44px 48px; border-radius: 12px;
+            background: ${colour.card}; color: ${colour.text}; box-shadow: 0 2px 12px #0003 }
+        pre { margin: 0; font: 500 23px/1.9 ui-monospace, Menlo, monospace }
+        .install { font: 27px/1.5 system-ui, sans-serif } .install pre { font-size: 29px; line-height: 1.6 }
+        h1 { margin: 0 0 32px; font-size: 42px } p { margin: 32px 0 8px }
         .command { color: ${colour.command} } .parameter { color: ${colour.parameter} } .variable { color: ${colour.variable} }
         i { border-left: 2px solid; margin-left: 1px }
-        </style><pre><span id="typed"></span><i></i></pre>`);
+        </style>${content}`);
+}
+
+/** Shows an empty page and types the command into it. */
+async function typeCommand(page, command, theme) {
+    await showCard(page, '<div class="card"><pre><span id="typed"></span><i></i></pre></div>', theme);
     await page.waitForTimeout(700);
     for (const { kind, text } of colourWords(command)) {
         for (let at = 0; at < text.length; at += 2) {
@@ -65,6 +76,22 @@ async function typeCommand(page, command, theme) {
         }
     }
     await page.waitForTimeout(1700);
+}
+
+/** The last picture of a film: how to get the module's demo app. */
+async function showInstall(page, { module, command }, theme, recorder) {
+    const code = (line) => `<pre>${colourWords(line).map(({ kind, text }) => `<span class="${kind}">${text}</span>`).join("")}</pre>`;
+    await page.mouse.move(-20, -20);
+    await recorder.leaveOut(() => showCard(page, "", theme));
+    // the browser sends a picture only when the page changes, so the card comes once the recorder is on again
+    await page.evaluate((html) => document.body.insertAdjacentHTML("beforeend", html), `<div class="card install">
+        <h1>Try the demo app on your own server</h1>
+        <p>1. Install it, in PowerShell as administrator. The module comes with it.</p>
+        ${code(`Install-PSResource -Scope AllUsers \`\n    -Name PowerShellUniversal.Component.${module}.Demo`)}
+        <p>2. Create an app with this one line.</p>
+        ${code(command)}
+        </div>`);
+    recorder.last = READ_CARD;
 }
 
 /** Collects the frames the browser sends while the recorder is on; the time it is off is cut out. */
@@ -102,7 +129,7 @@ class Recorder {
     }
 
     save() {
-        writeFileSync(`${this.folder}/frames.json`, JSON.stringify({ cuts: this.cuts, frames: this.frames }));
+        writeFileSync(`${this.folder}/frames.json`, JSON.stringify({ cuts: this.cuts, last: this.last, frames: this.frames }));
     }
 }
 
@@ -156,6 +183,10 @@ async function record(name, theme, base) {
         await page.mouse.move(reader.at.x, reader.at.y);
         await scene.play(reader, { page, cut, theme });
         await page.waitForTimeout(900);
+        if (scene.demo) {
+            await showInstall(page, scene.demo, theme, recorder);
+            await page.waitForTimeout(500);
+        }
         recorder.save();
         console.log(`${name} ${theme}: ${recorder.frames.length} frames, ${Math.round((recorder.frames.at(-1).time - recorder.frames[0].time) / 1000)} s`);
     } finally {
