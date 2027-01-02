@@ -393,13 +393,15 @@ test("an app's font size without a unit counts as pixels, as in the charts", asy
     await expect(field(page, "a")).toHaveCSS("font-size", "20px");
 });
 
+const dates = ["date", "time", "datetime-local", "month", "week"];
+
 test("on a touch screen every field and button is 44 px high, and a tap above a choice takes it", async ({ browser, browserName }) => {
     test.skip(browserName === "firefox", "Playwright has no touch screen for Firefox");
     const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     const choices = ["red", "blue"];
     await openForm(page, { elements: [
-        text("t"), text("date", { inputType: "date" }), { type: "dropdown", name: "d", choices }, { type: "buttongroup", name: "bg", choices }, { type: "checkbox", name: "cb", choices },
+        text("t"), ...dates.map((inputType) => text(inputType, { inputType })), { type: "dropdown", name: "d", choices }, { type: "buttongroup", name: "bg", choices }, { type: "checkbox", name: "cb", choices },
         { type: "paneldynamic", name: "pd", panelCount: 1, templateElements: [text("x")] }, { type: "file", name: "f" }, { type: "boolean", name: "one", renderAs: "checkbox" }
     ] });
     const controls = page.locator("#form").locator(".sd-formbox, .sv-button-group, .sd-paneldynamic__btn, .sd-file__choose-btn, .sd-navigation__complete-btn");

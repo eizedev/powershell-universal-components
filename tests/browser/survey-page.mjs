@@ -49,7 +49,7 @@ function standIn() {
     };
 }
 
-const html = (css) => `<!doctype html><html data-theme="light"><head><meta charset="utf-8"><title>Form</title>
+const html = (css) => `<!doctype html><html data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Form</title>
 <style>body { margin: 0; padding: 24px; font: 16px sans-serif; } ${css}</style></head><body><div id="root"></div>
 <script src="/react.js"></script><script src="/react-dom.js"></script><script>(${standIn})()</script><script src="/bundle.js"></script></body></html>`;
 

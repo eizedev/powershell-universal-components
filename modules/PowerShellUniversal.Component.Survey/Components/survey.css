@@ -136,6 +136,20 @@
         padding-block: var(--udsv-space-1);
     }
 
+    /* Safari adds room around each part of a date or time, which makes these fields higher than the others */
+    .udsv ::-webkit-datetime-edit,
+    .udsv ::-webkit-datetime-edit-year-field,
+    .udsv ::-webkit-datetime-edit-month-field,
+    .udsv ::-webkit-datetime-edit-day-field,
+    .udsv ::-webkit-datetime-edit-week-field,
+    .udsv ::-webkit-datetime-edit-hour-field,
+    .udsv ::-webkit-datetime-edit-minute-field,
+    .udsv ::-webkit-datetime-edit-second-field,
+    .udsv ::-webkit-datetime-edit-millisecond-field,
+    .udsv ::-webkit-datetime-edit-meridiem-field {
+        padding-block: 0;
+    }
+
     .udsv .sd-selectbase__label {
         position: relative;
     }
