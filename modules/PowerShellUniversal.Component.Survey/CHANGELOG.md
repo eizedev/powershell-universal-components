@@ -15,6 +15,7 @@ All notable changes to PowerShellUniversal.Component.Survey. Format:
 - A form in an old tab, whose page PSU no longer knows, said that the answers had been sent. It now says that nothing was sent and keeps them ([#622](https://github.com/eizedev/powershell-universal-components/issues/622)).
 - The messages at fields, at panels and above the form stay when the reader switches between light and dark ([#656](https://github.com/eizedev/powershell-universal-components/issues/656)).
 - A JSON definition may set every key of a currency mask, such as `prefix` and `suffix`. They were refused ([#617](https://github.com/eizedev/powershell-universal-components/issues/617)).
+- The names `__proto__`, `constructor` and `prototype` are also refused as the `text` of an option, a row or a column without a `value`.
 
 ## [0.1.2] - 2027-01-02
 

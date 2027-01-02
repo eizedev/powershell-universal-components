@@ -98,6 +98,15 @@ Describe 'New-UDSurvey -Definition' {
         $wrong = @{ elements = @(@{ type = 'text'; name = 'budget'; maskType = 'currency'; maskSettings = @{ prefx = 'EUR ' } }) }
         { New-UDSurvey -Definition $wrong } | Should -Throw '*elements`[0`].maskSettings.prefx: SurveyJS knows no key*'
     }
+    It 'takes no text that JavaScript keeps for itself where the text is the value: <_>' -ForEach '__proto__', 'constructor', 'prototype' {
+        $entry = @{ text = $_ }
+        foreach ($field in @{ type = 'dropdown'; choices = @($entry) }, @{ type = 'rating'; rateValues = @($entry) }, @{ type = 'matrix'; columns = @('a'); rows = @($entry) }, @{ type = 'matrix'; columns = @($entry); rows = @('a') }, @{ type = 'matrixdropdown'; columns = @(@{ name = 'c' }); rows = @($entry) }) {
+            $field.name = 'f'
+            { New-UDSurvey -Definition @{ elements = @($field) } } | Should -Throw '*JavaScript keeps the name*' -Because ($field | ConvertTo-Json -Depth 5)
+        }
+        $entry.value = 'a'
+        $warned = @{ type = 'text'; name = 'g'; validators = @(@{ type = 'numeric'; text = $_ }) }
+        { New-UDSurvey -Definition @{ elements = @(@{ type = 'dropdown'; name = 'f'; choices = @($entry) }, $warned) } } | Should -Not -Throw
     }
     It 'takes no name that JavaScript keeps for itself: <_>' -ForEach '__proto__', 'constructor', 'prototype' {
         $name = $_

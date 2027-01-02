@@ -13,8 +13,8 @@ export function isReserved(value) {
     return typeof value === "string" && [value, value.split("|")[0], value.replace("|", "")].some((name) => RESERVED.has(name.trim()));
 }
 
-/** Whether an entry of a list of a definition, such as a field, a row or an option, has a reserved name. */
-const isNamedReserved = (entry) => isReserved(entry) || (entry !== null && typeof entry === "object" && (isReserved(entry.name) || isReserved(entry.value)));
+/** Whether an entry of a list of a definition, such as a field, a row or an option, has a reserved name. Without a value its text is the value. */
+const isNamedReserved = (entry) => isReserved(entry) || (entry !== null && typeof entry === "object" && (isReserved(entry.name) || isReserved("value" in entry ? entry.value : entry.text)));
 
 /** The entries of a list without those of a reserved name. */
 export function withoutReserved(entries) {
@@ -31,6 +31,8 @@ export function withoutReserved(entries) {
 export function removeReserved(node, content) {
     for (const key of Object.keys(node)) {
         if (content.has(key)) continue;
+        // their text is a message, and they have no name
+        if (key === "validators") continue;
         if (Array.isArray(node[key])) node[key] = withoutReserved(node[key]);
         else if (RESERVED.has(key) || (NAMING.includes(key) && isReserved(node[key]))) delete node[key];
     }
