@@ -29,7 +29,7 @@ POSTERS = {
     "media": 8,
     "gantt": 19.6,
     "tour": 15,
-    "commandpalette": 17,
+    "commandpalette": 20,
 }
 MILLISECONDS = Fraction(1, 1000)
 # VP9 at a constant quality, 0 (best) to 63: small text stays sharp

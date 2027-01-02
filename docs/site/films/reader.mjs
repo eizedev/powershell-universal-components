@@ -22,12 +22,15 @@ function drawRing({ x, y }) {
 
 /** Shows which keys are pressed, at the lower edge. Runs in the page. */
 function drawKeys(keys) {
+    // one key at a time: the label of the key before would cover this one
+    document.querySelector("#film-keys")?.remove();
     const label = document.createElement("div");
+    label.id = "film-keys";
     label.textContent = keys;
-    label.style.cssText = `position:fixed;left:50%;bottom:96px;transform:translateX(-50%);padding:10px 22px;border-radius:10px;
+    label.style.cssText = `position:fixed;left:50%;bottom:96px;transform:translateX(-50%);padding:10px 22px;min-width:72px;text-align:center;border-radius:10px;
         background:#1976d2;color:#fff;font:600 24px/1.3 system-ui;z-index:2147483647;pointer-events:none`;
     document.documentElement.append(label);
-    label.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 950, fill: "forwards" }).finished.then(() => label.remove());
+    label.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 1300, fill: "forwards" }).finished.then(() => label.remove());
 }
 
 /** What is printed on a key. */

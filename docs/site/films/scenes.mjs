@@ -283,8 +283,11 @@ export const SCENES = {
         ready: ".udcommandpalette-open",
         command:
             "New-UDCommandPalette -Id 'palette' -Pages $pages -Sources `\n" +
-            "    (New-UDCommandSource -Name 'Servers' -OnSearch $findServer),`\n" +
-            "    (New-UDCommandSource -Name 'Tickets' -OnSearch $findTicket)",
+            "    (New-UDCommandSource -Name 'Servers'   -OnSearch $findServer),`\n" +
+            "    (New-UDCommandSource -Name 'People'    -OnSearch $findPerson),`\n" +
+            "    (New-UDCommandSource -Name 'Customers' -OnSearch $findCustomer),`\n" +
+            "    (New-UDCommandSource -Name 'Tickets'   -OnSearch $findTicket),`\n" +
+            "    (New-UDCommandSource -Name 'Archive'   -OnSearch $findReport)",
         async play(reader, { page, theme }) {
             const option = (name) => page.getByRole("option", { name });
             // what answers first is selected, so the way to an entry differs
@@ -322,8 +325,8 @@ export const SCENES = {
             await page.getByText("INC-2041 is yours.").waitFor();
             await reader.wait(1700);
             // the help: what can be searched, and the keys
-            await reader.press("Control+K", 700);
-            await reader.press("?", 3000);
+            await reader.press("Control+K", 1900);
+            await reader.press("?", 3600);
             await page.getByText("Close the palette", { exact: true }).evaluate((row) => row.scrollIntoView({ behavior: "smooth", block: "center" }));
             await reader.wait(3200);
             await reader.escape(3);
