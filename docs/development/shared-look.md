@@ -89,6 +89,9 @@ Text that has to stand on a chart or a picture, such as the name of a target lin
 - The selected row of a list or a table has a ground with a little of the accent colour in it, `--psu-default-highlight-share`,
   so it follows an app's accent. Grey grounds are for the mouse over something and for menus. In a list of its own the row has
   small round corners and a gap of 8 px to the edges, without a coloured bar. With high contrast switched on in the system it has a ring too.
+- A button has the fine border of a frame (`--psu-default-border`), also one that looks like a search field and opens a dialog.
+  The darker edge (`--psu-default-border-field`) is for what the reader types into or chooses from.
+- A dialog shades the page behind it (`--psu-default-dialog-backdrop`) and has the surface, border, corners and shadow of a menu.
 - Where the keyboard moves from item to item, its position is a dashed line, so it differs from the selection.
   Buttons and fields keep the solid outline.
 

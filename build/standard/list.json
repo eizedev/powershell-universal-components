@@ -84,7 +84,6 @@
         },
         "Gantt": {
             "fixed-value: text: 13px": 2,
-            "off-standard: gantt-backdrop: rgba(0, 0, 0, 0.4)": 1,
             "off-standard: gantt-free-time: rgba(0, 0, 0, 0.035)": 1,
             "off-standard: gantt-free-time: rgba(255, 255, 255, 0.045)": 1,
             "off-standard: gantt-link: #7d8590": 1,

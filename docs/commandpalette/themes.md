@@ -53,7 +53,7 @@ app's stylesheet:
 .brand-palette {
     --psu-commandpalette-accent: #0f766e;
     --psu-commandpalette-top: 20vh;
-    --psu-commandpalette-backdrop: rgba(0, 0, 0, 0.4);
+    --psu-commandpalette-backdrop: transparent;
 }
 ```
 
@@ -86,10 +86,10 @@ follow the app's switch.
 | `--psu-commandpalette-bar-background`, `--psu-commandpalette-bar-text`, `--psu-commandpalette-bar-muted` | the bar with the sources that still search or found nothing: ground, their names, the words before them |
 | `--psu-commandpalette-danger` | a source that does not answer |
 | `--psu-commandpalette-button-background`, `--psu-commandpalette-button-hover`, `--psu-commandpalette-button-text`, `--psu-commandpalette-button-border`, `--psu-commandpalette-button-line-width`, `--psu-commandpalette-button-radius` | the button in the page alone; without them it looks like the window |
-| `--psu-commandpalette-border-field`, `--psu-commandpalette-focus-width` | the colour of the button's frame; the ring around what has the focus |
+| `--psu-commandpalette-focus-width` | the ring around what has the focus |
 | `--psu-commandpalette-width`, `--psu-commandpalette-width-details`, `--psu-commandpalette-details-share` | the window's width, its width with details, and their share of it |
 | `--psu-commandpalette-top`, `--psu-commandpalette-list-height` | the distance from the top; the list's greatest height |
-| `--psu-commandpalette-backdrop` | the page behind it, `transparent` without a value |
+| `--psu-commandpalette-backdrop` | the shade over the page behind it; `transparent` leaves the page as it is |
 | `--psu-commandpalette-row-height`, `--psu-commandpalette-control-height`, `--psu-commandpalette-field-width`, `--psu-commandpalette-icon-size` | an entry; the button; a column of details below an entry; the icons |
 | `--psu-commandpalette-touch-size`, `--psu-commandpalette-field-font-size-touch` | on a touch screen: the least height of the buttons, and the text size of the field |
 | `--psu-commandpalette-font-family`, `--psu-commandpalette-font-size` (falls back to `--psu-chart-font-size`), `--psu-commandpalette-font-size-small`, `--psu-commandpalette-weight-strong`, `--psu-commandpalette-line-height` | the texts |

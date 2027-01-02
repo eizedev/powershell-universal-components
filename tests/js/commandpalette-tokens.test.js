@@ -30,10 +30,14 @@ test("every token has a default, an app's own value, a reader and a line in the 
 });
 
 for (const [mode, v] of [["light", LIGHT], ["dark", DARK]]) {
-    test(`${mode}: every text reaches 4.5:1 on the window and on the selected entry, the button's frame 3:1`, () => {
-        const ratio = (colour, under) => contrast(over(rgba(v[colour]), rgba(v[under])), rgba(v[under]));
-        const low = ["background", "hover"].flatMap((under) => ["text", "muted", "accent", "danger"].map((colour) => [colour, under, ratio(colour, under)])).filter(([, , value]) => value < 4.5);
+    test(`${mode}: every text reaches 4.5:1 on the window, under the mouse and on the selected entry`, () => {
+        const grounds = {
+            window: rgba(v.background),
+            hover: rgba(v.hover),
+            selected: over([...rgba(v.accent).slice(0, 3), parseFloat(v["highlight-share"]) / 100], rgba(v.background)),
+        };
+        const low = Object.entries(grounds).flatMap(([name, under]) => ["text", "muted", "accent", "danger"]
+            .map((colour) => [colour, name, contrast(over(rgba(v[colour]), under), under)])).filter(([, , value]) => value < 4.5);
         assert.deepEqual(low, []);
-        assert.ok(ratio("border-field", "background") >= 3);
     });
 }

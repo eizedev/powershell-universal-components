@@ -36,6 +36,7 @@
     --psu-default-gantt-danger: #c62828;
     --psu-default-gantt-now: #d84315;
     --psu-default-gantt-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    --psu-default-gantt-dialog-backdrop: rgba(0, 0, 0, 0.4);
     --psu-default-gantt-type-1: #1771be;
     --psu-default-gantt-type-2: #d97d00;
     --psu-default-gantt-type-3: #00a781;
@@ -89,6 +90,7 @@
     --psu-default-gantt-danger: #ef9a9a;
     --psu-default-gantt-now: #ff8a65;
     --psu-default-gantt-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+    --psu-default-gantt-dialog-backdrop: rgba(0, 0, 0, 0.6);
     --psu-default-gantt-type-1: #71b7ff;
     --psu-default-gantt-type-2: #ffbc82;
     --psu-default-gantt-type-3: #2dac88;
@@ -116,7 +118,6 @@
        at the bars below */
     --psu-default-gantt-summary: #5e6670;
     --psu-default-gantt-summary-progress-tint: 100%;
-    --psu-default-gantt-backdrop: rgba(0, 0, 0, 0.4);
     /* the same in both modes; sizes in pixels, as pivotkit's, so they do not grow with a page's root
        font (the documentation site's grows on wide windows) while the panel and rows stay */
     --psu-default-gantt-height: 680px;
@@ -148,7 +149,6 @@
     --psu-default-gantt-free-time: rgba(255, 255, 255, 0.045);
     --psu-default-gantt-link: #8b949e;
     --psu-default-gantt-summary: #89929a;
-    --psu-default-gantt-backdrop: rgba(0, 0, 0, 0.6);
     color-scheme: dark;
 }
 
@@ -208,7 +208,7 @@
     --udgt-link: var(--psu-gantt-link, var(--psu-default-gantt-link));
     --udgt-summary: var(--psu-gantt-summary, var(--psu-default-gantt-summary));
     --udgt-summary-progress-tint: var(--psu-gantt-summary-progress-tint, var(--psu-default-gantt-summary-progress-tint));
-    --udgt-backdrop: var(--psu-gantt-backdrop, var(--psu-default-gantt-backdrop));
+    --udgt-backdrop: var(--psu-gantt-backdrop, var(--psu-default-gantt-dialog-backdrop));
     --udgt-row-height: var(--psu-gantt-row-height, var(--psu-default-gantt-row-height));
     --udgt-roadmap-row-height: var(--psu-gantt-roadmap-row-height, var(--psu-default-gantt-roadmap-row-height));
     --udgt-scale-height: var(--psu-gantt-scale-height, var(--psu-default-gantt-scale-height));
