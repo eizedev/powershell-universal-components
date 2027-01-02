@@ -490,13 +490,18 @@
   "masksettings": {
    "keys": {
     "saveMaskedValue": "",
+    "currencySymbol": "",
+    "currencyPattern": "",
+    "prefix": "",
+    "suffix": "",
+    "patternPreset": "",
+    "min": "",
+    "max": "",
     "allowNegativeValues": "",
     "decimalSeparator": "",
     "thousandsSeparator": "",
     "precision": "",
     "showTrailingZeros": "",
-    "min": "",
-    "max": "",
     "pattern": ""
    }
   },

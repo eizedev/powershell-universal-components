@@ -50,7 +50,8 @@ export function definitionKeys() {
     types[name] = { parent: Serializer.classes.has(definition.parentName) ? definition.parentName : undefined, keys };
   }
   // "maskSettings" takes the keys of the mask its neighbour "maskType" names; the check takes any of them
-  for (const { parent, keys } of Object.values(types)) if (parent === "masksettings") Object.assign(types.masksettings.keys, keys);
+  const isMask = (name) => name !== undefined && (name === "masksettings" || isMask(types[name]?.parent));
+  for (const [name, { keys }] of Object.entries(types)) if (isMask(name)) Object.assign(types.masksettings.keys, keys);
   return { version, functions: FunctionFactory.Instance.getAll().sort(), elements: elementTypes(types), types };
 }
 

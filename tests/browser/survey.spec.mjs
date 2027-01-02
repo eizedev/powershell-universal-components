@@ -477,3 +477,11 @@ test("messages stay when PSU mounts the form anew: at a field, above the step, a
     await expect(field(page, "b")).toHaveValue("y");
     await expect(page.getByText("Taken")).toHaveCount(0);
 });
+
+test("a currency mask shows its prefix and suffix, and the script gets the number", async ({ page }) => {
+    const { calls } = await openForm(page, { elements: [text("budget", { maskType: "currency", maskSettings: { prefix: "EUR ", suffix: " net" } })] }, { scripts: { onFinish: () => [] } });
+    await field(page, "budget").pressSequentially("1234");
+    await expect(field(page, "budget")).toHaveValue("EUR 1,234 net");
+    await button(page, "Finish").click();
+    await expect.poll(() => calls.at(-1)?.data.Context).toEqual({ budget: 1234 });
+});

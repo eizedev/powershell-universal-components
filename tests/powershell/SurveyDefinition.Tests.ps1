@@ -90,6 +90,15 @@ Describe 'New-UDSurvey -Definition' {
         New-UDSurvey -Definition @{ elements = @(@{ type = 'imagemap'; name = 'a'; idleFillColor = 'rgb(1, 2, 3)'; minWidth = 'calc(100% - 2px)' }) } | Should -Not -BeNullOrEmpty
         New-UDSurvey -Definition @{ elements = @(@{ type = 'imagemap'; name = 'a'; idleFillColor = 'var(--x, "a")'; minWidth = "calc(1px)`n" }) } | Should -Not -BeNullOrEmpty
     }
+    It 'takes the keys of every mask, and still names one it does not know' {
+        foreach ($mask in @{ maskType = 'currency'; maskSettings = @{ prefix = 'EUR '; suffix = ' net'; precision = 0 } }, @{ maskType = 'datetime'; maskSettings = @{ patternPreset = 'x'; min = '2027-01-01' } }) {
+            $field = @{ type = 'text'; name = 'budget' } + $mask
+            (Definition (New-UDSurvey -Definition @{ elements = @($field) })).elements[0].maskSettings.Count | Should -Be $mask.maskSettings.Count
+        }
+        $wrong = @{ elements = @(@{ type = 'text'; name = 'budget'; maskType = 'currency'; maskSettings = @{ prefx = 'EUR ' } }) }
+        { New-UDSurvey -Definition $wrong } | Should -Throw '*elements`[0`].maskSettings.prefx: SurveyJS knows no key*'
+    }
+    }
     It 'takes no name that JavaScript keeps for itself: <_>' -ForEach '__proto__', 'constructor', 'prototype' {
         $name = $_
         $field = @{ type = 'text'; name = 'a' }
