@@ -26,7 +26,7 @@ The keys of a view:
 | --- | --- |
 | `version` | The view format's version: `2`. Write it in a view with filters; a view without it is read as version 1 and migrated ([Filters](#filters)). |
 | `rows`, `cols` | Field names, outermost first. |
-| `values` | `@{ field = 'Cost'; agg = 'sum'; format = 'currency:EUR' }`: aggregators `sum`, `count`, `countUnique`, `average`, `median`, `min`, `max`, `stdev`, `var`, `first`, `last`, ...; formats `number`, `number:2`, `integer`, `percent`, `currency:EUR`, `compact`, `bytes`, `duration:h`, `date`, `datetime`, `time`; `showAs = @{ type = 'percentOfGrandTotal' }` and the other "show as" types; `conditional = @{ type = 'colorScale'; colors = @('#2a78d6', '#f2f2f2', '#eb6834') }` (two or three colours, low to high; without `colors` the theme's scale) or `@{ type = 'dataBar' }`. The **Colours** row of the value menu writes these colours: blue to orange `#2a78d6`, `#f2f2f2`, `#eb6834`; blue to red `#2a78d6`, `#f2f2f2`, `#e34948`; red to green `#e34948`, `#f2d16b`, `#1baf7a` (pivotkit-core's `COLOR_SCALES`). |
+| `values` | `@{ field = 'Cost'; agg = 'sum'; format = 'currency:EUR' }`: aggregators `sum`, `count`, `countUnique`, `average`, `median`, `min`, `max`, `stdev`, `var`, `first`, `last`, ...; formats `number`, `number:2`, `integer`, `percent`, `currency:EUR`, `compact`, `bytes`, `duration:h`, `date`, `datetime`, `time`; `showAs = @{ type = 'percentOfGrandTotal' }` and the other "show as" types; `conditional` for a [colour scale or data bars](#colour-scales-and-data-bars). |
 | `filters` | `@{ field = 'Status'; type = 'in'; items = @('Open', 'Waiting'); blanks = 'exclude' }`; the types, `not` and `blanks` are under [Filters](#filters). |
 | `derived` | Grouped dates and number ranges: `@{ name = 'Created (Month)'; field = 'Created'; by = 'yearMonth' }` (units `year`, `yearQuarter`, `yearMonth`, `yearWeek`, `day`, `quarter`, `month`, `week`, `weekday`, `hour`); the name then goes into `rows` or `cols`. |
 | `sort` | `@{ field = 'Team'; by = 'value'; order = 'desc' }`; `by = 'label'` sorts A to Z. A field without a sort entry follows the [order of items](#order-of-items). A row field sorted by a value can follow one column: `column = @('Jul')`, the column's items, outermost first (a click on a column's name in the table writes it). |
@@ -81,6 +81,25 @@ not fit, and nothing in it runs as code. A view from a link is held to pivotkit'
 from outside: at most 50 filters (the rest are left out) and 1,000,000 characters. The tab's own view
 (the one its sessionStorage keeps, also when the same view is in the address bar after a reload or the
 light/dark switch) keeps the app's limits.
+
+### Colour scales and data bars
+
+`conditional` of a value colours its cells in the table:
+
+- A colour scale: `@{ type = 'colorScale'; colors = @('#1771be', '#e4e6e9', '#d97d00') }`, two or three colours from
+  low to high. Without `colors` it has the theme's scale.
+- The neutral middle: with three colours, `midpoint = 0` names the value that gets the middle one. Without it, that
+  is halfway between the smallest and the largest value. Files from `Invoke-UDPivotReport` need
+  [a recent engine](reports.md#two-engines) for it.
+- Data bars: `@{ type = 'dataBar' }`. They have the theme's colour, or one of their own with `color = '#157554'`.
+
+The **Colours** row of a value's menu writes one of these three scales. In dark mode the report shows them in tones of their own.
+
+| Scale | Low | Middle | High |
+| --- | --- | --- | --- |
+| Low blue, high orange | `#1771be` | `#e4e6e9` | `#d97d00` |
+| Low blue, high red | `#1771be` | `#e4e6e9` | `#c8372d` |
+| Low red, high green | `#c62828` | `#e4e6e9` | `#157554` |
 
 ### Order of items
 

@@ -5,7 +5,7 @@ import { collectErrors, examplesRendered, openPage } from "./site-page.mjs";
 import { readFileSync } from "node:fs";
 import { expectChartType, openSaveAs, openViews } from "./pivot-menus.mjs";
 import { CSV, dropFiles, fileOf, openDataMenu, pickFile } from "./pivot-import.mjs";
-import { colorScaleCells, resolvedColor, workbookScaleColors } from "./pivot-colors.mjs";
+import { colorScaleCells, onWhite, resolvedColor, workbookScaleColors } from "./pivot-colors.mjs";
 // the component's own link and storage format, so the tests write views exactly as the report does
 // (prepare.js is no public API; a change there changes these tests with it)
 import { parseView, readLinkView, writeLinkView, writeStoredView } from "../../modules/PowerShellUniversal.Component.Pivot/Components/prepare.js";
@@ -316,7 +316,7 @@ test("Pivot: a colour scale without colours runs over the heatmap's blues in bot
         const [download] = await Promise.all([page.waitForEvent("download"), page.locator("[data-testid=export-xlsx]").click()]);
         return workbookScaleColors(download);
     };
-    expect(await exportScale()).toEqual(["E6EFF8", "1771BE"]);
+    expect(await exportScale()).toEqual(["#e6eff8", "#1771be"].map(onWhite));
 
     // a corporate stylesheet as docs/pivot/themes.md writes it: the light values reach the workbook
     // from the dark page; the same values on the page's data-theme alone would put the dark ones there
@@ -336,10 +336,10 @@ test("Pivot: a colour scale without colours runs over the heatmap's blues in bot
     await addStyle(corporate(documented));
     // on screen the dark values
     expect(await resolvedColor(report, (await scaleCells()).high)).toBe(await resolvedColor(report, "#6fa8dc"));
-    expect(await exportScale()).toEqual(["E6EEF7", "003B6F"]);
+    expect(await exportScale()).toEqual(["#e6eef7", "#003b6f"].map(onWhite));
     await removeStyle();
     await addStyle(corporate({ light: ":root", dark: ':root[data-theme="dark"]' }));
-    expect(await exportScale(), "the page's attribute alone: the dark colours land in the file").toEqual(["1A2533", "6FA8DC"]);
+    expect(await exportScale(), "the page's attribute alone: the dark colours land in the file").toEqual(["#1a2533", "#6fa8dc"].map(onWhite));
     expect(errors).toEqual([]);
 });
 

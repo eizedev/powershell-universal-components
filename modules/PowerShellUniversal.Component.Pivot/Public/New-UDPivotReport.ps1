@@ -182,7 +182,8 @@ function New-UDPivotReport {
         (one colour, or light and dark). Use the same map in every report, chart, plan and calendar of an app, and
         a name can look the same in all of them. It colours series (the field in Columns), slices and treemap tiles
         (the field in Rows), by the name the chart shows; a heatmap has none.
-        Other names keep the colour of their position. A colour a reader picks in Chart settings wins.
+        Other names, and a name whose colour the browser does not know, keep the colour of their position. A colour
+        a reader picks in Chart settings wins. Every name in the map goes to the reader's browser.
     .PARAMETER ChartOptions
         Plain JSON merged over the chart's Apache ECharts option (a hashtable or JSON text, at most 64 KB),
         e.g. @{ legend = @{ top = 0 }; grid = @{ left = 80 } }; it wins over the view's chart settings.

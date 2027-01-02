@@ -62,6 +62,10 @@ report, with pivotkit-cli or pivotkit-server 0.11.0 or later; older ones sort th
 **Calendar order, reversed** needs pivotkit-cli 0.12.0 or later, or pivotkit-server 0.13.0 or later; an
 older one refuses the view with `sortNoItems`.
 
+A colour scale with a [neutral middle](views.md#colour-scales-and-data-bars) needs pivotkit-cli 0.15.0 or later, or
+pivotkit-server 0.16.0 or later. An older one leaves the middle out, so the file's colours differ from the
+report's. The command line warns with `unknownKey`; with `-Engine Rest` there is no warning.
+
 ```powershell
 Invoke-UDPivotReport -Engine Node -Data $tickets -Format html -Title 'Lead time per month' -Layout @{
     rows   = 'Created'

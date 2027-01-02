@@ -5,8 +5,8 @@ description: "Theme New-UDPivotReport from the app's stylesheet: the same --psu-
 
 # Themes and corporate design
 
-The report follows the app's light and dark switch and takes PSU's colours: the neutral greys of PSU's
-pages and MUI's primary blue. `-Theme Light` or `-Theme Dark` pins it.
+The report follows the app's light and dark switch and has the colours all modules
+share: neutral greys, a blue accent and the series colours. `-Theme Light` or `-Theme Dark` pins it.
 
 A corporate design comes from the app's stylesheet: CSS custom properties per mode, on the page root
 and on the report's light or dark theme.
@@ -81,7 +81,7 @@ New-UDHtml -Markup '<style>:root, .ud-pivot-report [data-pk-theme="light"] { --p
 
 ## Properties
 
-The series colours (`--psu-chart-1` ... `--psu-chart-8`) and the accent (`--psu-chart-accent` or
+The series colours (`--psu-chart-1` ... `--psu-chart-12`) and the accent (`--psu-chart-accent` or
 `--psu-pivot-accent`) carry a corporate design: the highlight, drop zone, note, tab and button colours
 follow from the accent, and without one they keep PSU's values. Set `--psu-pivot-accent-text` whenever
 the accent is light in the light mode or dark in the dark mode: the default text on the accent is white
@@ -100,12 +100,11 @@ properties per mode:
 :root[data-theme="dark"], .ud-pivot-report [data-pk-theme="dark"] { --psu-pivot-type-string: #a99dff; --psu-pivot-type-number: #5fd3a3; --psu-pivot-type-date: #f2a65a; --psu-pivot-type-boolean: #f08cc6; }
 ```
 
-A treemap writes its labels in `--psu-pivot-chart-tile-text`, by default white in light mode and
-near-black in dark. A tile on which that
-colour does not reach 4.6:1 is drawn darker for light text and lighter for dark text, only as far as
-the contrast needs. To keep every tile's colour as set, turn this off. The default text can then be
-unreadable on some tiles: set with it a text colour that reads on every tile of your palette, here a
-dark one for a pale palette:
+A treemap's tile keeps its colour, and its text is light or dark, whichever reads on it. For one text
+colour on all tiles, set `--psu-pivot-chart-tile-text`. A tile on which that colour does not reach 4.6:1 is
+then drawn darker for light text and lighter for dark text, only as far as the contrast needs. To keep the
+tiles' colours with it, set the contrast to 0, and a text colour that reads on every tile of your palette,
+here a dark one for a pale palette:
 
 ```css
 :root, .ud-pivot-report [data-pk-theme="light"] { --psu-pivot-chart-tile-contrast: 0; --psu-pivot-chart-tile-text: #1f2328; }
@@ -136,7 +135,7 @@ Set `--psu-pivot-scale-mid` in the dark block too: without it, the HTML report o
 
 A view whose colour scale has colours of its own keeps them. Readers pick such colours in a value's
 menu, Highlight, Colour scale, **Colours**: **Low blue, high orange**, **Low blue, high red** or
-**Low red, high green** ([the colours](views.md#the-start-view-view)). Only **Theme colours, light to
+**Low red, high green** ([the colours](views.md#colour-scales-and-data-bars)). Only **Theme colours, light to
 dark** follows the three properties above.
 
 ## Fixed colours per name
@@ -167,8 +166,8 @@ The modules share [rules for colours](../development/shared-look.md#colours). Th
 | --- | --- | --- |
 | Colour scale of a table | It ends at the third of the four shared blues | A number in a tinted cell stays readable |
 | Heatmap chart | It ends at the third of the four shared blues too, so its highest values are less dark than in an ECharts heatmap, or less pale in dark mode | Its highest colour is also the colour scale's, unless `--psu-pivot-scale-high` is set |
-| Treemap | A tile can be drawn darker or lighter, also in a colour the app sets | The label stays readable; [`--psu-pivot-chart-tile-contrast: 0`](#properties) keeps the colour |
-| Colour scales a reader picks | pivotkit's own colours, a fixed middle, and red to green as a choice | They come with pivotkit; the reader decides what high and low mean |
+| Colour scales a reader picks | Red to green is a choice too | The reader decides what high and low mean |
+| Toolbar | It has no grey band, unlike the toolbars of the calendar and the Gantt chart | It comes from pivotkit, where the toolbar lies on the report's own ground |
 | Files from [`Invoke-UDPivotReport`](reports.md) | pivotkit's own colours | The PSU server makes them without the app's stylesheet |
 | Notice about missing saved views | The warning colour of light mode in both modes; the other modules have a lighter one in the dark | It stands outside the report and its theme |
 | Messages about errors and warnings | pivotkit's red and amber | They are text and need more contrast than a fill |

@@ -5,21 +5,53 @@ All notable changes to PowerShellUniversal.Component.Pivot. Format:
 
 ## [Unreleased]
 
+## [0.22.0] - 2027-01-02
+
 ### Added
 
 - `-ColorMap` gives a name a fixed colour in the report's chart, such as red for Failed, with the same map as in
   the chart, calendar and Gantt modules.
+- Colour scale: **Neutral middle** sets the value that gets the middle colour, such as 0. In a view it is
+  `midpoint` ([Views](https://powershell-universal-components.eize.dev/pivot/views/#colour-scales-and-data-bars)). An own value goes
+  back to automatic when a reader changes the value's aggregation or **Show as**. Files from `Invoke-UDPivotReport` follow
+  it with pivotkit-cli 0.15.0 or pivotkit-server 0.16.0, or later.
+- `--psu-chart-9` to `--psu-chart-12` set the chart's series colours 9 to 12, as in the other modules.
+- `-Labels` has new texts for the neutral middle. An app with a language of its own adds them; until then they show in
+  the language of `-Locale`: `scaleMiddle`, `scaleMiddleAuto`, `scaleMiddleAutoNote`, `scaleMiddleHint`,
+  `scaleMiddleKeywords`, `scaleMiddleOwn`, `scaleMiddleOwnNote`, `scaleMiddlePercent`, `scaleMiddleZero` and
+  `scaleMiddleZeroNote`.
 
 ### Changed
 
-- The chart has the first eight colours of the row all modules share, which are easier to tell apart. Colours your
-  stylesheet sets stay.
+- **Breaking:** data bars have the colour `--psu-pivot-heat-high`, no longer `--psu-chart-1`. An app that set
+  `--psu-chart-1` for them sets `--psu-pivot-heat-high` too. It also colours the highest values of the heatmap and of a
+  colour scale without own colours ([Upgrading](https://powershell-universal-components.eize.dev/upgrading/#pivot)).
+- The report has the look of the other modules ([#827](https://github.com/eizedev/powershell-universal-components/issues/827)).
+  Colours, corners and fonts your stylesheet sets stay.
+    - The accent is the shared blue `#176bc4` instead of `#1976d2`, and the zones have the shared
+      blue, orange and green.
+    - Buttons, chips and fields have corners of 8 pixels instead of 7. The toolbar's buttons are 36 pixels high
+      instead of 33, and the distances are a little smaller.
+    - The lines of the table and the chart have the chart module's greys, and shadows are neutral.
+- The chart has the twelve colours all modules share, which are easier to tell apart. An app that sets only the first
+  eight sees the shared ones from the ninth series on.
 - The heatmap and a colour scale without own colours run from the first to the third of the four blues of the chart
   module's heatmap.
-- In dark mode, a treemap's labels are near-black. The bright default tiles keep their colours, dark tiles of your own are
-  drawn lighter.
-- To keep dark tiles in dark mode, set `--psu-pivot-chart-tile-text: #ffffff` there. Bright tiles are then drawn darker.
+- A treemap's tile keeps its colour, and its text is light or dark, whichever reads on it. Before, light tiles were drawn
+  darker. For one text colour on all tiles, set `--psu-pivot-chart-tile-text`.
+- The colours under **Colours** in a value's menu are new, with tones of their own for dark mode. A view with the former ones
+  is drawn in the new ones.
+- Excel: a colour scale has the light tones of the report, so black numbers read on them.
 - The notice about missing saved views has the shared warning colour of light mode, in dark mode too.
+- Bundles pivotkit-react 0.23.0; every change:
+  [react](https://github.com/eizedev/pivotkit/blob/pivotkit-react%400.23.0/packages/pivotkit-react/CHANGELOG.md),
+  [core](https://github.com/eizedev/pivotkit/blob/pivotkit-core%400.20.0/packages/pivotkit-core/CHANGELOG.md).
+
+### Fixed
+
+- Excel: the middle colour of a scale of three stands halfway between the smallest and the largest value, as in the
+  report. It stood at the median before.
+- Treemap: a line break in a name is a space on its tile. It took the value's place before.
 
 ## [0.21.1] - 2026-12-30
 
