@@ -31,6 +31,7 @@
     --psu-default-gantt-border-strong: #c4c4c4;
     --psu-default-gantt-border-field: #808080;
     --psu-default-gantt-accent: #176bc4;
+    --psu-default-gantt-highlight-share: 12%;
     --psu-default-gantt-on-accent: #ffffff;
     --psu-default-gantt-danger: #c62828;
     --psu-default-gantt-now: #d84315;
@@ -83,6 +84,7 @@
     --psu-default-gantt-border-strong: #535353;
     --psu-default-gantt-border-field: #858585;
     --psu-default-gantt-accent: #90caf9;
+    --psu-default-gantt-highlight-share: 18%;
     --psu-default-gantt-on-accent: #0b1a2b;
     --psu-default-gantt-danger: #ef9a9a;
     --psu-default-gantt-now: #ff8a65;
@@ -106,7 +108,7 @@
 .udgt {
     --psu-default-gantt-tint: 24%;
     --psu-default-gantt-progress-tint: 46%;
-    --psu-default-gantt-highlight: color-mix(in srgb, var(--udgt-accent) 12%, var(--udgt-background));
+    --psu-default-gantt-highlight: color-mix(in srgb, var(--udgt-accent) var(--psu-default-gantt-highlight-share), var(--udgt-background));
     --psu-default-gantt-marker: #5b6f82;
     --psu-default-gantt-free-time: rgba(0, 0, 0, 0.035);
     --psu-default-gantt-link: #7d8590;
@@ -142,7 +144,6 @@
 :root[data-theme="dark"] .udgt {
     --psu-default-gantt-tint: 30%;
     --psu-default-gantt-progress-tint: 42%;
-    --psu-default-gantt-highlight: color-mix(in srgb, var(--udgt-accent) 18%, var(--udgt-background));
     --psu-default-gantt-marker: #9fb3c6;
     --psu-default-gantt-free-time: rgba(255, 255, 255, 0.045);
     --psu-default-gantt-link: #8b949e;

@@ -13,9 +13,9 @@ function useTyped(text, onText) {
         if (at < 0) setTyped(text);
     }, [text]);
     return [typed, (value) => {
+        if (onText(value) === false) return;
         sent.current.push(value);
         setTyped(value);
-        onText(value);
     }];
 }
 
@@ -27,20 +27,29 @@ function useTyped(text, onText) {
 export function SearchField({ id, label, text, level, active, canGoBack, selection, onText, onBack, onOpen, onPage, inputRef }) {
     const field = useRef(null);
     const [typed, type] = useTyped(text, onText);
-    useEffect(() => { field.current.focus(); }, [level]);
+    // who walks through the list goes on in it with the left and the right arrow; who types moves the cursor with them
+    const walks = useRef(false);
+    const before = useRef(level);
+    useEffect(() => {
+        field.current.focus();
+        if (before.current !== level) walks.current = true;
+        before.current = level;
+    }, [level]);
     const atStart = () => field.current.selectionStart === 0 && field.current.selectionEnd === 0;
     const atEnd = () => field.current.selectionStart === typed.length && field.current.selectionEnd === typed.length;
     const does = {
-        ArrowDown: () => selection.move(1),
-        ArrowUp: () => selection.move(-1),
+        ArrowDown: () => { walks.current = true; selection.move(1); },
+        ArrowUp: () => { walks.current = true; selection.move(-1); },
         PageDown: () => onPage(1),
         PageUp: () => onPage(-1),
         Enter: (event) => selection.enter({ newTab: event.ctrlKey || event.metaKey }),
         // it would leave the window
         Tab: () => {},
-        ArrowRight: () => (active?.hasItems && atEnd() ? onOpen(active) : false),
-        ArrowLeft: () => (canGoBack && atStart() ? onBack() : false),
-        Backspace: () => (canGoBack && !typed ? onBack() : false)
+        // nothing to go into, or nowhere to go back to: the key does nothing, or the next one would move the cursor
+        ArrowRight: () => (walks.current || (active?.hasItems && atEnd()) ? active?.hasItems && void onOpen(active) : false),
+        ArrowLeft: () => (walks.current || (canGoBack && atStart()) ? canGoBack && void onBack() : false),
+        // who holds the key down to clear the text does not want to leave
+        Backspace: (event) => (canGoBack && !typed && !event.repeat ? onBack() : false)
     };
     const press = (event) => {
         if (event.nativeEvent.isComposing) return;
@@ -63,7 +72,8 @@ export function SearchField({ id, label, text, level, active, canGoBack, selecti
             spellCheck="false"
             placeholder={label}
             value={typed}
-            onChange={(event) => type(event.target.value)}
+            onChange={(event) => { walks.current = false; type(event.target.value); }}
+            onPointerDown={() => { walks.current = false; }}
             onKeyDown={press}
         />
     );

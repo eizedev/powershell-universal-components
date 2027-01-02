@@ -221,6 +221,16 @@ Describe 'A search on the server' {
             finally { $null = [System.Threading.ThreadPool]::SetMinThreads($before, $before) }
         }
     }
+    It 'leaves the threads alone with -NoThreadIncrease' {
+        & $script:module {
+            $least = { $workers = $ports = 0; [System.Threading.ThreadPool]::GetMinThreads([ref]$workers, [ref]$ports); $workers }
+            Mock Add-UDCommandThread { }
+            $before = & $least
+            foreach ($leave in $true, $false) { Enter-UDCommandSearch -Source "threads $leave" -MaxConcurrentSearches 8 -MaxPerSource 4 -TimeoutSec 10 -NoThreadIncrease:$leave | Out-Null }
+            & $least | Should -Be $before
+        }
+        Should -Invoke Add-UDCommandThread -ModuleName $script:module.Name -Times 1 -Exactly
+    }
     It 'keeps places for the others when sources that were quick begin to hang' {
         & $script:module {
             $limits = @{ MaxConcurrentSearches = 8; MaxPerSource = 4; TimeoutSec = 10 }

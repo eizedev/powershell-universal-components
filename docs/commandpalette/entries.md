@@ -39,7 +39,9 @@ unless an entry with its address sets a `-Role`.
 
 - `-OnClick` runs on the server. `$EventData` has `Name`, `Text` and `Parent`, the entry it belongs to.
 - `-ConfirmText` asks first. The answer **Cancel** is selected, so Enter alone does no harm.
-- `-Href` opens a page of the app, or a web address in a new tab. Ctrl+Enter opens both in a new tab.
+- `-Href` opens a page of the app, or a web address in a new tab. Ctrl+Enter opens both in a new tab, and the palette
+  stays open for the next one. `-CloseOnNewTab` of the palette closes it.
+- `-CopyText` puts a text into the clipboard, without the server.
 - `-Items` makes a group: choosing it shows its entries.
 - `-Section` is the heading. `-SectionOrder` of the palette sets the order of all headings.
 
@@ -48,7 +50,8 @@ An action can do what any script of the app can: open a modal, start a [tour](..
 ### Keys
 
 `-Shortcut 'g s'` runs an entry when someone presses G and then S while the palette is closed. It does nothing in a
-text field. On a group, the keys open the palette inside that group.
+text field. On a group, the keys open the palette inside that group. The second key has to follow within 0.4 seconds;
+`-ShortcutDelay 1000` of the palette gives readers a second. The [help](themes.md#the-help) lists all these keys.
 
 ### Entries in a loop
 
@@ -59,6 +62,10 @@ foreach ($server in 'web01', 'web02') {
     New-UDCommandItem -Text "Restart $server" -OnClick { Restart-Computer -ComputerName $server }
 }
 ```
+
+Keep entries you use in several places as a list, `$items = @( New-UDCommandItem ... )`, not as a script block in a
+variable. PSU 2026.3 cannot run such a block inside the app: it shows *Object reference not set to an instance of an
+object*.
 
 ## Who sees what
 
@@ -94,6 +101,29 @@ New-UDCommandPalette -Id 'palette' -Items $links
 
 A script in such a file is code of the app. Let only those change the file who may change the app.
 
+## One palette for several apps
+
+Write the palette once, as a function in a module or a script of your repository, and call it in each app:
+
+```powershell
+# palette.ps1
+function New-PortalPalette {
+    param($Pages)
+    New-UDCommandPalette -Id 'palette' -Pages $Pages -Sources @(
+        New-UDCommandSource -Name 'Servers' -Prefix 'srv' -OnSearch { Find-Server -Text $EventData.Search -First $EventData.PageSize }
+    ) -Items { New-UDCommandItem -Text 'Orders' -Section 'Other apps' -Href 'https://portal.example.com/orders' }
+}
+```
+
+```powershell
+# each app
+. "$Repository/palette.ps1"
+New-UDApp -Title 'Servers' -Pages $pages -HeaderContent { New-PortalPalette -Pages $pages }
+```
+
+`Find-Server` stands for a command of yours that returns entries. The palettes of all apps in one PSU process share the
+[places for searches](load.md#how-many-searches-run-at-once).
+
 ## Used last
 
 When the palette opens, the five entries a reader used last stand first. `-MaxRecent` changes the number, and
@@ -111,6 +141,15 @@ It also deletes an older list when the same reader opens the app again.
 ```powershell
 New-UDButton -Text 'Search' -OnClick { Show-UDCommandPalette -Id 'palette' }
 New-UDButton -Text 'Find a server' -OnClick { Show-UDCommandPalette -Id 'palette' -Search 'srv:' }   # starts with this text
+```
+
+A table can hand over a value, here an IP address that several servers may share:
+
+```powershell
+New-UDTableColumn -Property 'Ip' -Title 'IP address' -Render {
+    $ip = $EventData.Ip
+    New-UDLink -Text $ip -OnClick { Show-UDCommandPalette -Id 'palette' -Search "srv:$ip" }
+}
 ```
 
 `Hide-UDCommandPalette` closes it. `Get-UDElement -Id 'palette'` returns `id`, `open` and `query`.

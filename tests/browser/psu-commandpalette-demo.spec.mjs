@@ -47,7 +47,7 @@ test.describe("command palette showcase on PSU", () => {
         await search(page, "web");
         await expect(group(page, "Servers").getByRole("option")).toHaveCount(2, { timeout: 15000 });
         await expect(group(page, "Tickets").getByRole("option")).toHaveCount(2);
-        await expect(group(page, "Archive")).toHaveAttribute("aria-busy", "true");
+        await expect(dialog(page)).toContainText("Still searching: Archive");
         const selected = await dialog(page).locator("[aria-selected=true]").innerText();
         await expect(group(page, "Archive").getByRole("option")).toHaveText(/Report about web/, { timeout: 15000 });
         expect(await dialog(page).locator("[aria-selected=true]").innerText()).toBe(selected);
@@ -101,6 +101,42 @@ test.describe("command palette showcase on PSU", () => {
         await expect(dialog(page).getByRole("option")).toHaveCount(2);
     });
 
+    test("the help shows the keys and the sources, and a click on an example searches", async ({ page }) => {
+        await visit(page);
+        await search(page, "");
+        await page.keyboard.type("?");
+        await expect(field(page)).toHaveValue("");
+        await expect(entry(page, "Servers").filter({ hasText: "then" })).toBeVisible();
+        await field(page).fill("phone number");
+        await expect(entry(page, "People")).toBeVisible();
+        // who holds Backspace to clear the text stays in the help
+        for (let count = 0; count < 15; count++) await page.keyboard.down("Backspace");
+        await page.keyboard.up("Backspace");
+        await expect(field(page)).toHaveValue("");
+        await expect(dialog(page).getByRole("button", { name: "Back: Help" })).toBeVisible();
+        await page.keyboard.press("Backspace");
+        await expect(dialog(page).getByRole("button", { name: "Back: Help" })).toHaveCount(0);
+        await field(page).fill("cust:");
+        await dialog(page).getByRole("button", { name: "C-1003" }).click();
+        await expect(field(page)).toHaveValue("cust:C-1003");
+        await expect(group(page, "Customers").getByRole("option")).toHaveCount(1, { timeout: 15000 });
+    });
+
+    test("sources without a hit stand below the list", async ({ page }) => {
+        await visit(page);
+        await search(page, "meyer");
+        await expect(dialog(page)).toContainText("Nothing found in: Servers, Customers, Tickets", { timeout: 15000 });
+        await expect(group(page, "Servers")).toHaveCount(0);
+        await expect(group(page, "Not searched yet")).toContainText("Old phone book");
+    });
+
+    test("a click on an address in the table finds the three servers that share it", async ({ page }) => {
+        await visit(page, "servers");
+        await page.locator("#serverTable").getByText("203.0.113.53").first().click({ timeout: 40000 });
+        await expect(field(page)).toHaveValue("srv:203.0.113.53", { timeout: 15000 });
+        await expect(group(page, "Servers").getByRole("option")).toHaveCount(3, { timeout: 15000 });
+    });
+
     test("arrow left goes back to what was searched", async ({ page }) => {
         await visit(page);
         await search(page, "srv:web02");
@@ -119,6 +155,7 @@ test.describe("command palette showcase on PSU", () => {
         const [tab] = await Promise.all([context.waitForEvent("page"), page.keyboard.press("ControlOrMeta+Enter")]);
         await expect(tab).toHaveURL(/\/customers\/C-1004$/);
         await expect(page).toHaveURL(/\/overview$/);
+        await expect(field(page)).toHaveValue("cust:alpine");
     });
 
     test("a tour starts from another page", async ({ page }) => {

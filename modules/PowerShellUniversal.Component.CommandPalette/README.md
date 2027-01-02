@@ -21,7 +21,7 @@ New-UDApp -Title 'Portal' -Pages $pages -HeaderContent {
 - each source is searched on its own: a slow system does not hold up the others
 - details beside the list, and a hit's own actions
 - limits that keep PSU free for the other apps, and time limits for web requests
-- what a reader used last stands first
+- what a reader used last stands first, and `?` opens a help
 - works with the keyboard alone, in light and dark, and on a phone; English and German texts are built in
 
 All parameters and examples: [the documentation](https://powershell-universal-components.eize.dev/commandpalette/).

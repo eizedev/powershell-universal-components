@@ -18,6 +18,7 @@
     --psu-default-commandpalette-border: #e0e0e0;
     --psu-default-commandpalette-border-field: #808080;
     --psu-default-commandpalette-accent: #176bc4;
+    --psu-default-commandpalette-highlight-share: 12%;
     --psu-default-commandpalette-danger: #c62828;
     --psu-default-commandpalette-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
     --psu-default-commandpalette-font-size: max(14px, 1em);
@@ -45,6 +46,7 @@
     --psu-default-commandpalette-border: #3a3a3a;
     --psu-default-commandpalette-border-field: #858585;
     --psu-default-commandpalette-accent: #90caf9;
+    --psu-default-commandpalette-highlight-share: 18%;
     --psu-default-commandpalette-danger: #ef9a9a;
     --psu-default-commandpalette-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
 }
@@ -65,6 +67,30 @@
     --psu-default-commandpalette-spin-duration: 0.8s;
     /* above PSU's modals (1300), since the shortcut works there too, and below its toasts (1400) */
     --psu-default-commandpalette-layer: 1350;
+    /* the button in the page: the look of the window, until the app gives it one of its own */
+    --psu-default-commandpalette-button-background: var(--udcommandpalette-background);
+    --psu-default-commandpalette-button-text: var(--udcommandpalette-text);
+    --psu-default-commandpalette-button-border: var(--udcommandpalette-border-field);
+    --psu-default-commandpalette-button-line-width: var(--udcommandpalette-line-width);
+    --psu-default-commandpalette-button-radius: var(--udcommandpalette-radius);
+    --psu-default-commandpalette-button-hover: var(--udcommandpalette-hover);
+    /* the selected entry, the details beside the list, and the keys: as the rest of the window */
+    --psu-default-commandpalette-selected-text: var(--udcommandpalette-text);
+    --psu-default-commandpalette-selected-muted: var(--udcommandpalette-muted);
+    --psu-default-commandpalette-details-background: var(--udcommandpalette-background);
+    --psu-default-commandpalette-key-text: var(--udcommandpalette-muted);
+    --psu-default-commandpalette-key-border: var(--udcommandpalette-border);
+    --psu-default-commandpalette-selected-background: color-mix(in srgb, var(--udcommandpalette-accent) var(--psu-default-commandpalette-highlight-share), var(--udcommandpalette-background));
+    --psu-default-commandpalette-selected-line-width: 0px;
+    --psu-default-commandpalette-row-radius: var(--udcommandpalette-radius-small);
+    --psu-default-commandpalette-row-inset: var(--udcommandpalette-space-2);
+    --psu-default-commandpalette-key-background: transparent;
+    --psu-default-commandpalette-field-background: transparent;
+    --psu-default-commandpalette-field-font-size: var(--udcommandpalette-font-size);
+    /* the bar with the sources that still search or found nothing: a shade darker than the list */
+    --psu-default-commandpalette-bar-background: var(--udcommandpalette-hover);
+    --psu-default-commandpalette-bar-text: var(--udcommandpalette-text);
+    --psu-default-commandpalette-bar-muted: var(--udcommandpalette-muted);
     /* an iPhone zooms into a field with smaller text */
     --psu-default-commandpalette-field-font-size-touch: 16px;
 }
@@ -106,6 +132,27 @@
     --udcommandpalette-spin-duration: var(--psu-commandpalette-spin-duration, var(--psu-default-commandpalette-spin-duration));
     --udcommandpalette-danger: var(--psu-commandpalette-danger, var(--psu-default-commandpalette-danger));
     --udcommandpalette-filter-radius: var(--psu-commandpalette-filter-radius, var(--psu-default-commandpalette-filter-radius));
+    --udcommandpalette-button-background: var(--psu-commandpalette-button-background, var(--psu-default-commandpalette-button-background));
+    --udcommandpalette-button-text: var(--psu-commandpalette-button-text, var(--psu-default-commandpalette-button-text));
+    --udcommandpalette-button-border: var(--psu-commandpalette-button-border, var(--psu-default-commandpalette-button-border));
+    --udcommandpalette-button-line-width: var(--psu-commandpalette-button-line-width, var(--psu-default-commandpalette-button-line-width));
+    --udcommandpalette-button-radius: var(--psu-commandpalette-button-radius, var(--psu-default-commandpalette-button-radius));
+    --udcommandpalette-button-hover: var(--psu-commandpalette-button-hover, var(--psu-default-commandpalette-button-hover));
+    --udcommandpalette-selected-background: var(--psu-commandpalette-selected-background, var(--psu-default-commandpalette-selected-background));
+    --udcommandpalette-selected-text: var(--psu-commandpalette-selected-text, var(--psu-default-commandpalette-selected-text));
+    --udcommandpalette-selected-muted: var(--psu-commandpalette-selected-muted, var(--psu-default-commandpalette-selected-muted));
+    --udcommandpalette-details-background: var(--psu-commandpalette-details-background, var(--psu-default-commandpalette-details-background));
+    --udcommandpalette-key-text: var(--psu-commandpalette-key-text, var(--psu-default-commandpalette-key-text));
+    --udcommandpalette-key-border: var(--psu-commandpalette-key-border, var(--psu-default-commandpalette-key-border));
+    --udcommandpalette-selected-line-width: var(--psu-commandpalette-selected-line-width, var(--psu-default-commandpalette-selected-line-width));
+    --udcommandpalette-row-radius: var(--psu-commandpalette-row-radius, var(--psu-default-commandpalette-row-radius));
+    --udcommandpalette-row-inset: var(--psu-commandpalette-row-inset, var(--psu-default-commandpalette-row-inset));
+    --udcommandpalette-key-background: var(--psu-commandpalette-key-background, var(--psu-default-commandpalette-key-background));
+    --udcommandpalette-field-background: var(--psu-commandpalette-field-background, var(--psu-default-commandpalette-field-background));
+    --udcommandpalette-field-font-size: var(--psu-commandpalette-field-font-size, var(--psu-default-commandpalette-field-font-size));
+    --udcommandpalette-bar-background: var(--psu-commandpalette-bar-background, var(--psu-default-commandpalette-bar-background));
+    --udcommandpalette-bar-muted: var(--psu-commandpalette-bar-muted, var(--psu-default-commandpalette-bar-muted));
+    --udcommandpalette-bar-text: var(--psu-commandpalette-bar-text, var(--psu-default-commandpalette-bar-text));
     --udcommandpalette-touch-size: var(--psu-commandpalette-touch-size, var(--psu-default-commandpalette-touch-size));
     --udcommandpalette-font-family: var(--psu-commandpalette-font-family, inherit);
     color: var(--udcommandpalette-text);
@@ -121,15 +168,18 @@
     gap: var(--udcommandpalette-space-2);
     height: var(--udcommandpalette-control-height);
     padding: 0 var(--udcommandpalette-space-3);
-    color: var(--udcommandpalette-text);
-    background: var(--udcommandpalette-background);
-    border: var(--udcommandpalette-line-width) solid var(--udcommandpalette-border-field);
-    border-radius: var(--udcommandpalette-radius);
+    color: var(--udcommandpalette-button-text);
+    background: var(--udcommandpalette-button-background);
+    border: var(--udcommandpalette-button-line-width) solid var(--udcommandpalette-button-border);
+    border-radius: var(--udcommandpalette-button-radius);
     font: inherit;
     cursor: pointer;
 }
 
-.udcommandpalette-open:hover,
+.udcommandpalette-open:hover {
+    background: var(--udcommandpalette-button-hover);
+}
+
 .udcommandpalette-back:hover {
     background: var(--udcommandpalette-hover);
 }
@@ -153,8 +203,9 @@
 
 .udcommandpalette-keys kbd {
     padding: 0 var(--udcommandpalette-space-1);
-    color: var(--udcommandpalette-muted);
-    border: var(--udcommandpalette-line-width) solid var(--udcommandpalette-border);
+    color: var(--udcommandpalette-key-text);
+    background: var(--udcommandpalette-key-background);
+    border: var(--udcommandpalette-line-width) solid var(--udcommandpalette-key-border);
     border-radius: var(--udcommandpalette-radius-small);
     font-family: inherit;
     font-size: var(--udcommandpalette-font-size-small);
@@ -188,6 +239,8 @@
     align-items: center;
     gap: var(--udcommandpalette-space-3);
     padding: var(--udcommandpalette-space-3) var(--udcommandpalette-space-4);
+    background: var(--udcommandpalette-field-background);
+    font-size: var(--udcommandpalette-field-font-size);
     border-bottom: var(--udcommandpalette-line-width) solid var(--udcommandpalette-border);
 }
 
@@ -247,6 +300,33 @@
     font-weight: var(--udcommandpalette-weight-strong);
 }
 
+/* the sources without a hit: below the list, so they stay in sight while it scrolls */
+.udcommandpalette-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--udcommandpalette-space-1) var(--udcommandpalette-space-4);
+    padding: var(--udcommandpalette-space-2) var(--udcommandpalette-space-4);
+    color: var(--udcommandpalette-bar-muted);
+    background: var(--udcommandpalette-bar-background);
+    border-top: var(--udcommandpalette-line-width) solid var(--udcommandpalette-border);
+    font-size: var(--udcommandpalette-font-size-small);
+}
+
+.udcommandpalette-bar .udcommandpalette-spinner {
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.udcommandpalette-bar-names {
+    color: var(--udcommandpalette-bar-text);
+    font-weight: var(--udcommandpalette-weight-strong);
+}
+
+.udcommandpalette-apart {
+    margin-top: var(--udcommandpalette-space-2);
+    border-top: var(--udcommandpalette-line-width) solid var(--udcommandpalette-border);
+}
+
 .udcommandpalette-body {
     display: flex;
     min-height: 0;
@@ -257,7 +337,8 @@
     flex: 1;
     min-width: 0;
     max-height: var(--udcommandpalette-list-height);
-    overflow-y: auto;
+    /* Safari would show a bar at the bottom for a moment while the vertical one comes */
+    overflow: hidden auto;
 }
 
 .udcommandpalette-beside {
@@ -265,11 +346,12 @@
     box-sizing: border-box;
     max-height: var(--udcommandpalette-list-height);
     padding: var(--udcommandpalette-space-3) var(--udcommandpalette-space-4);
-    overflow-y: auto;
+    overflow: hidden auto;
     /* a shade at the lower edge while there is more below: the first layer moves with the text and covers it at the end */
     background:
-        linear-gradient(transparent, var(--udcommandpalette-background) 70%) bottom / 100% var(--udcommandpalette-row-height) no-repeat local,
-        linear-gradient(transparent, var(--udcommandpalette-border)) bottom / 100% var(--udcommandpalette-space-4) no-repeat scroll;
+        linear-gradient(transparent, var(--udcommandpalette-details-background) 70%) bottom / 100% var(--udcommandpalette-row-height) no-repeat local,
+        linear-gradient(transparent, var(--udcommandpalette-border)) bottom / 100% var(--udcommandpalette-space-4) no-repeat scroll,
+        var(--udcommandpalette-details-background);
     border-inline-start: var(--udcommandpalette-line-width) solid var(--udcommandpalette-border);
 }
 
@@ -307,8 +389,10 @@
 
 .udcommandpalette-row {
     box-sizing: border-box;
-    padding: var(--udcommandpalette-space-2) var(--udcommandpalette-space-4);
-    border-inline-start: var(--udcommandpalette-focus-width) solid transparent;
+    margin-inline: var(--udcommandpalette-row-inset);
+    /* the text stands below the headings */
+    padding: var(--udcommandpalette-space-2) calc(var(--udcommandpalette-space-4) - var(--udcommandpalette-row-inset));
+    border-radius: var(--udcommandpalette-row-radius);
     cursor: pointer;
 }
 
@@ -323,9 +407,29 @@
     color: var(--udcommandpalette-accent);
 }
 
+/* a key of the help: to read, not to choose */
+.udcommandpalette-info {
+    cursor: default;
+}
+
+.udcommandpalette-then,
+.udcommandpalette-here {
+    color: var(--udcommandpalette-muted);
+    font-size: var(--udcommandpalette-font-size-small);
+}
+
+.udcommandpalette-here {
+    flex: 0 1 auto;
+    text-align: end;
+    overflow-wrap: anywhere;
+}
+
 .udcommandpalette-active {
-    background: var(--udcommandpalette-hover);
-    border-inline-start-color: var(--udcommandpalette-accent);
+    --udcommandpalette-muted: var(--udcommandpalette-selected-muted);
+    color: var(--udcommandpalette-selected-text);
+    background: var(--udcommandpalette-selected-background);
+    /* no line without a width from the app */
+    box-shadow: inset var(--udcommandpalette-selected-line-width) 0 var(--udcommandpalette-accent);
 }
 
 .udcommandpalette-row-icon {
@@ -381,9 +485,15 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--udcommandpalette-space-2);
+    margin: 0;
     padding: var(--udcommandpalette-space-3) var(--udcommandpalette-space-4);
     color: var(--udcommandpalette-muted);
     font-size: var(--udcommandpalette-font-size-small);
+}
+
+/* the examples belong to the text above them */
+.udcommandpalette-tips + .udcommandpalette-tips {
+    padding-top: 0;
 }
 
 .udcommandpalette-tip {
@@ -399,7 +509,8 @@
     cursor: pointer;
 }
 
-.udcommandpalette-tip:hover {
+.udcommandpalette-tip:hover,
+.udcommandpalette-help:hover {
     background: var(--udcommandpalette-hover);
 }
 
@@ -436,9 +547,31 @@
     font-size: var(--udcommandpalette-font-size-small);
 }
 
+.udcommandpalette-help {
+    margin-inline-start: auto;
+    padding: 0 var(--udcommandpalette-space-1);
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: var(--udcommandpalette-radius-small);
+    font: inherit;
+    cursor: pointer;
+}
+
+.udcommandpalette-help kbd {
+    padding: 0 var(--udcommandpalette-space-1);
+    color: var(--udcommandpalette-key-text);
+    background: var(--udcommandpalette-key-background);
+    border: var(--udcommandpalette-line-width) solid var(--udcommandpalette-key-border);
+    border-radius: var(--udcommandpalette-radius-small);
+    font-family: inherit;
+}
+
 /* a finger has no keys */
 @media (hover: none) {
-    .udcommandpalette-hints,
+    .udcommandpalette-hint,
+    .udcommandpalette-help kbd,
+    .udcommandpalette-hints:not(:has(.udcommandpalette-help)),
     .udcommandpalette-keys {
         display: none;
     }
@@ -448,8 +581,18 @@
     }
 }
 
+/* a tinted ground is too little there, and the system leaves it out with colours of its own */
+@media (prefers-contrast: more), (forced-colors: active) {
+    .udcommandpalette-active {
+        outline: var(--udcommandpalette-focus-width) solid var(--udcommandpalette-accent);
+        outline-offset: calc(-1 * var(--udcommandpalette-focus-width));
+    }
+}
+
 @media (pointer: coarse) {
     .udcommandpalette-tip,
+    .udcommandpalette-help,
+    .udcommandpalette-back,
     .udcommandpalette-open {
         min-height: var(--udcommandpalette-touch-size);
     }

@@ -11,24 +11,28 @@ const MOVED = 350;
 /**
  * Which row is selected. It starts at the first hit for each new text and then stays on its entry, also when answers of
  * other sources move the rows. A step of the palette that was only selected for want of a hit gives way to one.
- * @param {object[]} rows the entries in their order
+ * @param {object[]} sections the sections of the list
  * @param {boolean} searching a source still searches
  * @param {string} level changes when the reader goes into an entry or back; empty for the whole list
  * @param {string} text what the reader typed
  * @param {(entry: object, options: { newTab: boolean }) => void} choose
+ * @param {string | null} cameFrom the entry the reader just came back from
  */
-export function useSelection(rows, searching, level, text, choose) {
+export function useSelection(sections, searching, level, text, choose, cameFrom) {
+    const rows = sections.flatMap((section) => section.rows);
     const about = `${level}/${text}`;
     const [selection, setSelection] = useState({ about, id: null, chosen: false });
     const own = selection.about === about ? rows.find((row) => row.id === selection.id && (selection.chosen || !row.step)) : null;
-    const active = own ?? firstRow(rows, searching);
+    const origin = cameFrom && !(own && selection.chosen) ? rows.find((row) => (row.of ?? row).id === cameFrom) : null;
+    const active = origin ?? own ?? firstRow(rows, searching);
     const latest = useLatest({ rows, active, about, choose });
     // remember the first row too, so that it stays selected when a group above it arrives
     if (active && (selection.about !== about || selection.id !== active.id)) setSelection({ about, id: active.id, chosen: false });
 
     const typed = useRef(0);
     useLayoutEffect(() => { typed.current = performance.now(); }, [about]);
-    const order = rows.map((row) => row.id).join("\n");
+    // a heading that comes or goes moves the rows below it too
+    const order = sections.flatMap((section) => [...(section.heading ? [section.key] : []), ...section.rows.map((row) => row.id)]).join("\n");
     // an entry's keys can open the palette inside that entry
     const before = useRef({ order: "", about, level: level ? null : level, entered: false });
     const movedAt = useRef(new Map());

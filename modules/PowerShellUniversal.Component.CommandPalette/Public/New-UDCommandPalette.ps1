@@ -22,6 +22,13 @@ function New-UDCommandPalette {
         Searches on the server, with several sources from New-UDCommandSource, in place of -OnSearch. Made for up to 20.
     .PARAMETER SectionOrder
         The order of the headings. Those not named follow: pages and entries first, then the sources as they are given.
+    .PARAMETER EmptySources
+        How the palette shows the sources that found nothing. Summary, the default: their names in a bar below the list.
+        Headings: each has its heading in the list, for a few sources. Hidden: not at all. A source that does not answer
+        always says so.
+    .PARAMETER SearchingSources
+        How the palette shows the sources that still search, with the values of -EmptySources. Hidden: a reader can take a slow
+        source for one that found nothing.
     .PARAMETER PrefixOnly
         Asks no source until the reader typed its prefix or chose it.
     .PARAMETER MinSearchLength
@@ -36,12 +43,19 @@ function New-UDCommandPalette {
         one environment, for all its apps. More searches wait in the browser.
     .PARAMETER MaxSearchesPerSource
         How many of them may be for one source: 4 without it.
+    .PARAMETER NoThreadIncrease
+        Leaves the thread pool of PSU's process as it is. Without this switch the first search raises the number of threads .NET
+        starts at once by -MaxConcurrentSearches, for the whole process and until it ends.
     .PARAMETER DetailsPosition
         Where -Details of an entry stand: Right of the list, or Inline below the selected entry. In a narrow window always below.
     .PARAMETER MaxRecent
         How many of the last used entries to show: 5 without it.
     .PARAMETER Shortcut
         The keys that open it: Mod+K without it. Mod is Cmd on a Mac and Ctrl elsewhere.
+    .PARAMETER ShortcutDelay
+        How long the reader may take between two keys of an entry's -Shortcut, such as 'g s', in milliseconds: 400 without it.
+    .PARAMETER HelpGroupSize
+        A part of the help with more entries than this is one line that opens them: 8 without it.
     .PARAMETER NoButton
         Shows no button.
     .PARAMETER NoShortcut
@@ -50,6 +64,10 @@ function New-UDCommandPalette {
         Remembers and shows no last used entries.
     .PARAMETER NoHints
         Shows no hints on how to search and which keys there are.
+    .PARAMETER NoHelp
+        Turns off the help, which ? in the empty field opens: what the reader can search, the keys, and the entries with -InHelp.
+    .PARAMETER CloseOnNewTab
+        Ctrl+Enter (Cmd+Enter on a Mac) closes the palette too. Without it the palette stays open for the next entry.
     .PARAMETER NoAnimation
         Opens and closes at once.
     .PARAMETER Width
@@ -89,19 +107,26 @@ function New-UDCommandPalette {
         [Parameter(ParameterSetName = 'OneSource')][Endpoint]$OnSearch,
         [Parameter(Mandatory, ParameterSetName = 'Sources')][object[]]$Sources,
         [string[]]$SectionOrder,
+        [ValidateSet('Summary', 'Headings', 'Hidden')][string]$EmptySources,
+        [ValidateSet('Summary', 'Headings', 'Hidden')][string]$SearchingSources,
         [switch]$PrefixOnly,
         [ValidateRange(1, 100)][int]$MinSearchLength,
         [ValidateRange(0, 10000)][int]$SearchDelay,
         [ValidateRange(1, 3600)][int]$SearchTimeout = 10,
         [ValidateRange(1, 1000)][int]$MaxConcurrentSearches = 8,
         [ValidateRange(1, 1000)][int]$MaxSearchesPerSource = 4,
+        [switch]$NoThreadIncrease,
         [ValidateSet('Right', 'Inline')][string]$DetailsPosition,
         [ValidateRange(1, 50)][int]$MaxRecent,
         [ValidateNotNullOrEmpty()][string]$Shortcut,
+        [ValidateRange(100, 10000)][int]$ShortcutDelay,
+        [ValidateRange(1, 1000)][int]$HelpGroupSize,
         [switch]$NoButton,
         [switch]$NoShortcut,
         [switch]$NoRecent,
         [switch]$NoHints,
+        [switch]$NoHelp,
+        [switch]$CloseOnNewTab,
         [switch]$NoAnimation,
         [object]$Width,
         [object]$Height,
@@ -118,9 +143,9 @@ function New-UDCommandPalette {
     $caller = $PSCmdlet.SessionState.PSVariable
     $roles = @($caller.GetValue('Roles') | Where-Object { $_ })
     $component = @{ assetId = $Script:AssetId; isPlugin = $true; type = 'ud-commandpalette'; id = $Id; searchTimeout = $SearchTimeout; user = [string]$caller.GetValue('User') }
-    foreach ($name in 'PrefixOnly', 'NoButton', 'NoShortcut', 'NoRecent', 'NoHints', 'NoAnimation') { $component[(ConvertTo-PSUComponentPropName $name)] = [bool]$PSBoundParameters[$name] }
+    foreach ($name in 'PrefixOnly', 'NoButton', 'NoShortcut', 'NoRecent', 'NoHints', 'NoHelp', 'CloseOnNewTab', 'NoAnimation') { $component[(ConvertTo-PSUComponentPropName $name)] = [bool]$PSBoundParameters[$name] }
     # only what the app set, so the component's own defaults stay
-    foreach ($name in 'SectionOrder', 'MinSearchLength', 'SearchDelay', 'DetailsPosition', 'MaxRecent', 'Shortcut', 'Width', 'Height', 'Options', 'Labels', 'Locale', 'ClassName', 'Style') {
+    foreach ($name in 'SectionOrder', 'EmptySources', 'SearchingSources', 'MinSearchLength', 'SearchDelay', 'DetailsPosition', 'MaxRecent', 'Shortcut', 'ShortcutDelay', 'HelpGroupSize', 'Width', 'Height', 'Options', 'Labels', 'Locale', 'ClassName', 'Style') {
         if ($PSBoundParameters.ContainsKey($name)) { $component[(ConvertTo-PSUComponentPropName $name)] = $PSBoundParameters[$name] }
     }
 
@@ -135,7 +160,7 @@ function New-UDCommandPalette {
         $Sources = @($one)
         $component.oneSource = $true
     }
-    $setting = @{ Key = '{0}/{1}' -f $caller.GetValue('DashboardName'), $Id; MaxConcurrentSearches = $MaxConcurrentSearches; MaxSearchesPerSource = $MaxSearchesPerSource; SearchTimeout = $SearchTimeout }
+    $setting = @{ Key = '{0}/{1}' -f $caller.GetValue('DashboardName'), $Id; MaxConcurrentSearches = $MaxConcurrentSearches; MaxSearchesPerSource = $MaxSearchesPerSource; SearchTimeout = $SearchTimeout; NoThreadIncrease = [bool]$NoThreadIncrease }
     $component.sources = Resolve-UDCommandSource -Component $component -Source @($Sources | Where-Object { $_ }) -Setting $setting -Roles $roles
     if ($component.sources.Count) {
         $component.onRun = New-UDCommandRunEndpoint -Key $setting.Key

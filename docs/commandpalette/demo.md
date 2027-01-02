@@ -24,7 +24,8 @@ The app is a small IT portal. All data is invented, and nothing is restarted. Pr
 
 ## One search, four systems and a slow one
 
-Type `web`. Servers, customers and tickets answer at once. **Archive** takes three seconds on purpose.
+Type `web`. Servers, customers and tickets answer at once. **Archive** takes five seconds on purpose:
+the bar below the list says that it still searches.
 
 ![The palette in the light theme: the search for web found servers, a customer and tickets at once, and the details of the selected server stand beside the list](../assets/commandpalette-showcase-search-light.png#only-light)
 ![The palette in the dark theme: the search for web found servers, a customer and tickets at once, and the details of the selected server stand beside the list](../assets/commandpalette-showcase-search-dark.png#only-dark)
@@ -43,7 +44,7 @@ The arrow key to the right opens the actions of a hit.
 
 ## Before you type
 
-The palette offers what you used last, and the prefixes:
+The palette offers what you used last, and the prefixes. `?` opens the help:
 
 ![The palette in the light theme: the open palette with what was used last, and the prefixes that search in one place only](../assets/commandpalette-showcase-start-light.png#only-light)
 ![The palette in the dark theme: the open palette with what was used last, and the prefixes that search in one place only](../assets/commandpalette-showcase-start-dark.png#only-dark)
@@ -52,7 +53,9 @@ The palette offers what you used last, and the prefixes:
 
 | Type | What comes up |
 | --- | --- |
+| `?` | the help: the keys, and what can be searched |
 | `srv:web` | only servers |
+| `cust:` | what can be searched here, with examples to click |
 | `00:00:5E:00:53:12` | the server with this MAC address |
 | `srv-app` | the first five of 40, and a page with all of them |
 | `meyer` | a person, with a mail address to copy and a password to reset |
@@ -60,4 +63,7 @@ The palette offers what you used last, and the prefixes:
 | `dark` | the dark design |
 | `newest` | an action that asks the API of GitHub |
 | `old:meyer` | what a reader sees when a system does not answer |
+| `shortcuts` | the keys that open a page while the palette is closed, such as G and then S |
 | `tour` | a [tour](../tour/index.md) that the palette starts |
+
+On the page Servers, click on the IP address 203.0.113.53: the palette opens with the three servers that share it.

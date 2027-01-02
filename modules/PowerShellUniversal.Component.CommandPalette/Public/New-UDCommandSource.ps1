@@ -12,7 +12,12 @@ function New-UDCommandSource {
         entries from New-UDCommandItem, or Out-UDCommandData with the total. The text comes from the reader: never put it
         into a query or a command as it is.
     .PARAMETER Prefix
-        A short word that searches only here: with srv, the reader types srv:web.
+        A short word that searches only here: with srv, the reader types srv:web. It cannot begin with ?, which opens the help.
+    .PARAMETER Description
+        What the reader finds here and by what, such as 'By name, site or IP address'. Shown in the help, and below the empty
+        field once the reader chose the source or typed its prefix.
+    .PARAMETER Examples
+        Texts to search for here, such as 'web', '192.0.2.12'. They stand below the description, and a click searches for one.
     .PARAMETER Icon
         An icon from New-UDIcon, for the entry that opens this source.
     .PARAMETER MinSearchLength
@@ -38,7 +43,9 @@ function New-UDCommandSource {
     param(
         [Parameter(Mandatory, Position = 0)][ValidateNotNullOrEmpty()][string]$Name,
         [Parameter(Mandatory, Position = 1)][Endpoint]$OnSearch,
-        [ValidatePattern('^[^\s:]+$')][string]$Prefix,
+        [ValidatePattern('^[^\s:?][^\s:]*$', ErrorMessage = 'The prefix "{0}" does not work: it has no spaces and no colon, and does not begin with ?, which opens the help.')][string]$Prefix,
+        [string]$Description,
+        [string[]]$Examples,
         [object]$Icon,
         [ValidateRange(1, 100)][int]$MinSearchLength,
         [ValidateRange(1, 100)][int]$PageSize = 10,
@@ -46,7 +53,7 @@ function New-UDCommandSource {
         [switch]$PrefixOnly
     )
     $source = @{ part = 'commandSource'; name = $Name; onSearch = $OnSearch; pageSize = $PageSize; prefixOnly = [bool]$PrefixOnly; variables = Get-UDCommandVariable -Script ([string]$OnSearch.GetScriptBlock()) -Cmdlet $PSCmdlet }
-    foreach ($parameter in 'Prefix', 'Icon', 'MinSearchLength', 'Role') {
+    foreach ($parameter in 'Prefix', 'Description', 'Examples', 'Icon', 'MinSearchLength', 'Role') {
         if ($PSBoundParameters.ContainsKey($parameter)) { $source[(ConvertTo-PSUComponentPropName $parameter)] = $PSBoundParameters[$parameter] }
     }
     $source

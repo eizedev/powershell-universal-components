@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { KBarAnimator, KBarPositioner } from "kbar";
-import { List } from "./List";
+import { List, Spinner } from "./List";
 import { Details, Icon, Keys } from "./Row";
 import { SearchField } from "./SearchField";
 import { useSelection } from "./useSelection.js";
@@ -23,13 +23,26 @@ const length = (value) => (/^\d+(\.\d+)?$/.test(String(value)) ? `${value}px` : 
 /** -Width and -Height as the tokens of the window. */
 const sizeOf = ({ width, height }) => ({ ...(width && { "--psu-commandpalette-width": length(width) }), ...(height && { "--psu-commandpalette-list-height": length(height) }) });
 
-function Hints({ labels, modifier }) {
+/** Keeps the focus in the field when the reader clicks a button of the window. */
+const keepFocus = (event) => event.preventDefault();
+
+function Hints({ labels, modifier, onHelp }) {
     return (
-        <div className="udcommandpalette-hints" aria-hidden="true">
-            <span><Keys keys={["↑", "↓"]} /> {labels.move}</span>
-            <span><Keys keys={["↵"]} /> {labels.choose}</span>
-            <span><Keys keys={[modifier, "↵"]} /> {labels.newTab}</span>
-            <span><Keys keys={["Esc"]} /> {labels.close}</span>
+        <div className="udcommandpalette-hints">
+            <span className="udcommandpalette-hint" aria-hidden="true"><Keys keys={["↑", "↓"]} /> {labels.move}</span>
+            <span className="udcommandpalette-hint" aria-hidden="true"><Keys keys={["↵"]} /> {labels.choose}</span>
+            <span className="udcommandpalette-hint" aria-hidden="true"><Keys keys={[modifier, "↵"]} /> {labels.newTab}</span>
+            <span className="udcommandpalette-hint" aria-hidden="true"><Keys keys={["Esc"]} /> {labels.close}</span>
+            {onHelp && <button type="button" tabIndex={-1} className="udcommandpalette-help" onMouseDown={keepFocus} onClick={onHelp}><kbd aria-hidden="true">?</kbd> {labels.help}</button>}
+        </div>
+    );
+}
+
+/** Below the list, where it stays in sight: the sources that still search, and those that found nothing. */
+function Bar({ bar }) {
+    return (
+        <div className="udcommandpalette-bar">
+            {bar.map(({ state, label, names, all }) => <span key={state} title={all === names ? undefined : all}>{state === "searching" && <Spinner />} {label} <span className="udcommandpalette-bar-names">{names}</span></span>)}
         </div>
     );
 }
@@ -46,18 +59,28 @@ function Beside({ entry, labels, asideRef }) {
     );
 }
 
-/** How to search, below the empty field: each source to choose, with its prefix. */
-function Tips({ sources, labels, onSource }) {
-    if (!sources.length) return null;
+const Tip = ({ onClick, children }) => <button type="button" tabIndex={-1} className="udcommandpalette-tip" onMouseDown={keepFocus} onClick={onClick}>{children}</button>;
+
+/** How to search, below the empty field: each source to choose, with its prefix, or what the chosen one finds. */
+function Tips({ tips, labels, actions }) {
+    if (tips.sources) {
+        return (
+            <div className="udcommandpalette-tips">
+                <span>{labels.tip}</span>
+                {tips.sources.map(({ name, prefix }) => <Tip key={name} onClick={() => actions.chooseSource(name)}>{name}{prefix && <kbd>{prefix}:</kbd>}</Tip>)}
+            </div>
+        );
+    }
     return (
-        <div className="udcommandpalette-tips">
-            <span>{labels.tip}</span>
-            {sources.map(({ name, prefix }) => (
-                <button key={name} type="button" tabIndex={-1} className="udcommandpalette-tip" onMouseDown={(event) => event.preventDefault()} onClick={() => onSource(name)}>
-                    {name}{prefix && <kbd>{prefix}:</kbd>}
-                </button>
-            ))}
-        </div>
+        <>
+            {tips.description && <p className="udcommandpalette-tips">{tips.description}</p>}
+            {tips.examples.length > 0 && (
+                <div className="udcommandpalette-tips">
+                    <span>{labels.examples}</span>
+                    {tips.examples.map((example) => <Tip key={example} onClick={() => actions.type(`${tips.start}${example}`)}>{example}</Tip>)}
+                </div>
+            )}
+        </>
     );
 }
 
@@ -70,10 +93,9 @@ export function Dialog({ palette, labels, view, actions, modifier }) {
     const { reset } = actions;
     useEffect(() => reset, [reset]);
     const { id } = palette;
-    const { sections, hasDetails, inside, query, text, message, scope, tips } = view;
-    const level = inside ? inside.id : scope ? `in/${scope}` : "";
+    const { sections, hasDetails, inside, query, text, message, where, level, tips } = view;
     const rows = sections.flatMap((section) => section.rows);
-    const selection = useSelection(rows, sections.some((section) => section.state === "searching"), level, text, actions.choose);
+    const selection = useSelection(sections, view.searching, level, text, actions.choose, view.cameFrom);
     const wide = useWide();
     const aside = useRef(null);
     /** Page up and page down scroll long details beside the list. */
@@ -81,25 +103,26 @@ export function Dialog({ palette, labels, view, actions, modifier }) {
     const beside = wide && palette.detailsPosition !== "Inline";
     // as long as one entry has details the list keeps its width
     const column = beside && rows.some((row) => row.details.length);
-    const label = inside ? labels.placeholderInside : scope ? labels.placeholderIn.replace("{source}", () => scope) : labels.placeholder;
+    const label = !where ? labels.placeholder : level.startsWith("in/") ? labels.placeholderIn.replace("{source}", () => where) : labels.placeholderInside;
     return (
         <KBarPositioner className={["udcommandpalette", "udcommandpalette-layer", palette.className].filter(Boolean).join(" ")} style={{ padding: undefined, ...sizeOf(palette), ...tokensOf(palette.style) }}>
             <KBarAnimator className={`udcommandpalette-window${beside && hasDetails ? " udcommandpalette-wide" : ""}`}>
                 <div role="dialog" aria-modal="true" aria-label={labels.name}>
                     <div className="udcommandpalette-field">
-                        {inside || scope
-                            ? <button type="button" tabIndex={-1} className="udcommandpalette-back" aria-label={`${labels.back}: ${inside ? inside.text : scope}`} title={labels.back} onClick={actions.back}><Icon name="chevronLeft" /><span className="udcommandpalette-where">{inside ? inside.text : scope}</span></button>
+                        {where
+                            ? <button type="button" tabIndex={-1} className="udcommandpalette-back" aria-label={`${labels.back}: ${where}`} title={labels.back} onClick={actions.back}><Icon name="chevronLeft" /><span className="udcommandpalette-where">{where}</span></button>
                             : <Icon name="search" />}
-                        <SearchField id={id} label={label} text={text} level={level} active={selection.active} canGoBack={Boolean(inside || scope)} selection={selection} onText={actions.type} onBack={actions.back} onOpen={actions.open} onPage={turn} inputRef={actions.inputRef} />
+                        <SearchField id={id} label={label} text={text} level={level} active={selection.active} canGoBack={Boolean(where)} selection={selection} onText={actions.type} onBack={actions.back} onOpen={actions.open} onPage={turn} inputRef={actions.inputRef} />
                     </div>
                     {inside?.question && <p className="udcommandpalette-question" role="alert">{inside.question}</p>}
-                    {tips && !text && !inside && !scope && <Tips sources={tips} labels={labels} onSource={actions.chooseSource} />}
+                    {tips && <Tips tips={tips} labels={labels} actions={actions} />}
                     <div className="udcommandpalette-body">
                         <List id={id} label={labels.name} sections={sections} inside={inside} inline={!beside} selection={selection} labels={labels} render={palette.render} />
                         {column && <Beside entry={selection.active} labels={labels} asideRef={aside} />}
                     </div>
-                    <p className={`udcommandpalette-message${message === labels.empty && query.text ? "" : " udcommandpalette-hidden"}`} role="status">{message}</p>
-                    {!palette.noHints && <Hints labels={labels} modifier={modifier} />}
+                    {view.bar.length > 0 && <Bar bar={view.bar} />}
+                    <p className={`udcommandpalette-message${query.text && !sections.length && !view.bar.length ? "" : " udcommandpalette-hidden"}`} role="status">{message}</p>
+                    {!palette.noHints && <Hints labels={labels} modifier={modifier} onHelp={view.hasHelp && !level.startsWith("help/") ? actions.help : null} />}
                 </div>
             </KBarAnimator>
         </KBarPositioner>

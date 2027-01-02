@@ -91,7 +91,7 @@ test("Command palette: sources do not wait for the slow one, and a prefix asks o
     const group = (name) => dialog.getByRole("group", { name, exact: true });
     await field.fill("web");
     await expect(entry("srv-web01")).toBeVisible();
-    await expect(group("Tickets")).toHaveAttribute("aria-busy", "true");
+    await expect(dialog).toContainText("Still searching: Tickets");
     await expect(dialog.getByRole("complementary")).toContainText("192.0.2.11");
     await expect(entry("Web shop is slow")).toBeVisible();
     await field.fill("srv:paris");

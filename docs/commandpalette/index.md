@@ -30,6 +30,7 @@ Your browser cannot play this film. The caption below says what it shows.
 - [Searches on the server](search.md) ask each system on its own. A slow one does not hold up the others.
 - A prefix such as `srv:` searches in one place only.
 - What a reader used last stands first when the palette opens.
+- `?` opens a [help](themes.md#the-help): the keys, and what can be searched and how.
 - It works with the keyboard alone, in light and dark, and on a phone.
 
 ```powershell

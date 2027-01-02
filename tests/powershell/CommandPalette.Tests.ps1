@@ -35,6 +35,30 @@ Describe 'New-UDCommandPalette' {
         $palette.maxRecent | Should -Be 3
         $palette.ContainsKey('searchDelay') | Should -BeFalse
     }
+    It 'passes on how the palette behaves: <Name>' -ForEach @(
+        @{ Name = 'emptySources'; Setting = @{ EmptySources = 'Headings' }; Value = 'Headings' }
+        @{ Name = 'searchingSources'; Setting = @{ SearchingSources = 'Hidden' }; Value = 'Hidden' }
+        @{ Name = 'shortcutDelay'; Setting = @{ ShortcutDelay = 1000 }; Value = 1000 }
+        @{ Name = 'helpGroupSize'; Setting = @{ HelpGroupSize = 3 }; Value = 3 }
+        @{ Name = 'noHelp'; Setting = @{ NoHelp = $true }; Value = $true }
+        @{ Name = 'closeOnNewTab'; Setting = @{ CloseOnNewTab = $true }; Value = $true }
+    ) {
+        (New-UDCommandPalette -Id 'palette' @Setting).$Name | Should -Be $Value
+        [bool](New-UDCommandPalette -Id 'palette').$Name | Should -BeFalse
+    }
+    It 'says in the search script whether the threads stay as they are' {
+        $source = New-UDCommandSource -Name 'Servers' -OnSearch { }
+        (New-UDCommandPalette -Id 'palette' -Sources $source).source0OnSearch.GetScriptBlock() | Should -Match '-NoThreadIncrease:\$false'
+        (New-UDCommandPalette -Id 'palette' -Sources $source -NoThreadIncrease).source0OnSearch.GetScriptBlock() | Should -Match '-NoThreadIncrease:\$true'
+    }
+    It 'takes what can be found in a source, and one example stays a list' {
+        $source = (New-UDCommandPalette -Id 'palette' -Sources (New-UDCommandSource -Name 'Servers' -Description 'By name' -Examples 'web' -OnSearch { })).sources[0]
+        $source.description | Should -Be 'By name'
+        , $source.examples | Should -BeOfType ([array])
+    }
+    It 'refuses the prefix <_>, and says why' -ForEach '?', '?a', 'a b', 'a:' {
+        { New-UDCommandSource -Name 'Servers' -Prefix $_ -OnSearch { } } | Should -Throw '*opens the help*'
+    }
     It 'refuses two sources with one name or one prefix' {
         $one = New-UDCommandSource -Name 'Servers' -Prefix 'srv' -OnSearch { }
         { New-UDCommandPalette -Id 'palette' -Sources $one, $one } | Should -Throw '*name "Servers"*'
@@ -75,7 +99,15 @@ Describe 'Entries' {
     }
     It 'refuses a group that also does something, and a script beside an address' {
         { New-UDCommandItem -Text 'Design' -Href '/design' -Items { New-UDCommandItem -Text 'Dark' } } | Should -Throw '*excludes*'
-        { New-UDCommandItem -Text 'Help' -Href '/help' -OnClick { } } | Should -Throw '*-OnClick or -Href*'
+        { New-UDCommandItem -Text 'Help' -Href '/help' -OnClick { } } | Should -Throw '*one of -OnClick, -Href and*'
+    }
+    It 'takes a text to copy, and nothing else beside it' {
+        $item = (New-UDCommandPalette -Id 'palette' -Items @{ Text = 'Copy'; CopyText = '192.0.2.12'; InHelp = $true }).items[0]
+        $item.copyText | Should -Be '192.0.2.12'
+        $item.inHelp | Should -BeTrue
+        { New-UDCommandItem -Text 'Copy' -CopyText 'a' -Href '/a' } | Should -Throw '*-CopyText*'
+        { New-UDCommandItem -Text 'Copy' -CopyText 'a' -OnClick { } } | Should -Throw '*-CopyText*'
+        { New-UDCommandItem -Text 'Copy' -CopyText 'a' -Items { New-UDCommandItem -Text 'b' } } | Should -Throw '*excludes*'
     }
     It 'takes pages without a variable in their address, and adds an entry with the same address to its page' {
         $palette = New-UDCommandPalette -Id 'palette' -Pages @(@{ Name = 'Servers'; Url = '/servers' }, @{ Name = 'One'; Url = '/servers/:id' }) -Items (New-UDCommandItem -Text 'Servers' -Href '/servers' -Keywords 'hosts')

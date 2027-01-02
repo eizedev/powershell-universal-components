@@ -4,6 +4,7 @@
 // build job in ci.yml. How it behaves in a page is checked in tests/browser/site-commandpalette.spec.mjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 
 const module = new URL("../../modules/PowerShellUniversal.Component.CommandPalette/", import.meta.url);
@@ -21,6 +22,14 @@ test("kbar exports every part the module imports", { skip }, () => {
     const imported = [...sources.matchAll(/import \{([^}]+)\} from "kbar"/g)].flatMap((match) => match[1].split(",").map((name) => name.trim()));
     assert.ok(imported.length > 5, "the test looks for the wrong imports");
     assert.deepEqual(imported.filter((name) => !exported.includes(name)), []);
+});
+
+test("kbar still has the files the module takes the reading of keys from", { skip }, () => {
+    const files = [...sources.matchAll(/from "kbar\/(lib\/[\w.]+)"/g)].map((match) => match[1]);
+    assert.deepEqual(files, ["lib/tinykeys.js", "lib/utils.js"]);
+    const require = createRequire(new URL("package.json", module));
+    assert.equal(typeof require("kbar/lib/tinykeys.js").default, "function");
+    assert.equal(typeof require("kbar/lib/utils.js").shouldRejectKeystrokes, "function");
 });
 
 test("kbar has every command the module calls", { skip }, () => {

@@ -7,6 +7,10 @@ $servers = @(
     [pscustomobject]@{ Name = 'srv-web02'; Site = 'Berlin'; Role = 'Web shop'; Owner = 'Web team'; State = 'Restart needed'; Ip = '192.0.2.12'; Mac = '00:00:5E:00:53:12'; System = 'Ubuntu 24.04' }
     [pscustomobject]@{ Name = 'srv-sql01'; Site = 'Paris'; Role = 'Database'; Owner = 'Data team'; State = 'Running'; Ip = '198.51.100.21'; Mac = '00:00:5E:00:53:21'; System = 'Windows Server 2025' }
     [pscustomobject]@{ Name = 'srv-sql02'; Site = 'Paris'; Role = 'Database'; Owner = 'Data team'; State = 'Running'; Ip = '198.51.100.22'; Mac = '00:00:5E:00:53:22'; System = 'Windows Server 2025' }
+    # three servers that answer at one address, each at its own site
+    foreach ($number in 1..3) {
+        [pscustomobject]@{ Name = "srv-dns0$number"; Site = ('Berlin', 'Paris', 'Zurich')[$number - 1]; Role = 'Name server'; Owner = 'Office IT'; State = 'Running'; Ip = '203.0.113.53'; Mac = "00:00:5E:00:53:5$number"; System = 'Debian 13' }
+    }
     [pscustomobject]@{ Name = 'srv-file01'; Site = 'Zurich'; Role = 'File server'; Owner = 'Office IT'; State = 'Disk almost full'; Ip = '203.0.113.31'; Mac = '00:00:5E:00:53:31'; System = 'Windows Server 2025' }
     [pscustomobject]@{ Name = 'srv-print01'; Site = 'Zurich'; Role = 'Print server'; Owner = 'Office IT'; State = 'Running'; Ip = '203.0.113.32'; Mac = '00:00:5E:00:53:32'; System = 'Windows Server 2025' }
     [pscustomobject]@{ Name = 'srv-lab07'; Site = 'Lab'; Role = 'Test machine'; Owner = 'Test team'; State = 'Off'; Ip = '192.0.2.77'; Mac = '00:00:5E:00:53:77'; System = 'Debian 13' }

@@ -14,6 +14,8 @@ function Enter-UDCommandSearch {
         The places for one source.
     .PARAMETER TimeoutSec
         A search that takes longer counts as hanging and is named in the log, once.
+    .PARAMETER NoThreadIncrease
+        Leaves the thread pool of PSU's process as it is.
     .EXAMPLE
         $place = Enter-UDCommandSearch -Source 'Portal/palette/Servers' -MaxConcurrentSearches 8 -MaxPerSource 4 -TimeoutSec 10
     .OUTPUTS
@@ -25,12 +27,13 @@ function Enter-UDCommandSearch {
         [Parameter(Mandatory)][string]$Source,
         [Parameter(Mandatory)][int]$MaxConcurrentSearches,
         [Parameter(Mandatory)][int]$MaxPerSource,
-        [Parameter(Mandatory)][int]$TimeoutSec
+        [Parameter(Mandatory)][int]$TimeoutSec,
+        [switch]$NoThreadIncrease
     )
     $runspace = [System.Management.Automation.Runspaces.Runspace]::DefaultRunspace
     $answer = Use-UDCommandState {
-        param($State, $Source, $Max, $MaxPerSource, $TimeoutSec, $Runspace, $SlowMs)
-        Add-UDCommandThread -State $State -Count $Max
+        param($State, $Source, $Max, $MaxPerSource, $TimeoutSec, $Runspace, $SlowMs, $NoThreadIncrease)
+        if (-not $NoThreadIncrease) { Add-UDCommandThread -State $State -Count $Max }
         $now = [System.Diagnostics.Stopwatch]::GetTimestamp()
         $running = $State.Running
         foreach ($id in @($running.PSBase.Keys)) {
@@ -58,7 +61,7 @@ function Enter-UDCommandSearch {
             $running[$place] = @{ Source = $Source; Started = $now; Runspace = $Runspace; Logged = $false }
         }
         @{ Place = $place; Late = $late }
-    } $Source $MaxConcurrentSearches $MaxPerSource $TimeoutSec $runspace $Script:SlowSearchMs
+    } $Source $MaxConcurrentSearches $MaxPerSource $TimeoutSec $runspace $Script:SlowSearchMs $NoThreadIncrease
     foreach ($name in $answer.Late) {
         Write-Warning ('Command palette: a search of {0} still runs after {1} seconds and keeps its place. Give the script a time limit of its own, such as -TimeoutSec and -OperationTimeoutSeconds.' -f $name, $TimeoutSec)
     }

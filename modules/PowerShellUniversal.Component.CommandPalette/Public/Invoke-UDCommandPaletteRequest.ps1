@@ -24,6 +24,8 @@ function Invoke-UDCommandPaletteRequest {
         After how many seconds a search is late.
     .PARAMETER PageSize
         How many hits to return.
+    .PARAMETER NoThreadIncrease
+        Leaves the thread pool of PSU's process as it is.
     .PARAMETER Run
         The number of the chosen hit.
     .EXAMPLE
@@ -43,13 +45,14 @@ function Invoke-UDCommandPaletteRequest {
         [Parameter(Mandatory, ParameterSetName = 'Search')][int]$MaxSearchesPerSource,
         [Parameter(Mandatory, ParameterSetName = 'Search')][int]$SearchTimeout,
         [Parameter(Mandatory, ParameterSetName = 'Search')][int]$PageSize,
+        [Parameter(ParameterSetName = 'Search')][switch]$NoThreadIncrease,
         [Parameter(Mandatory, ParameterSetName = 'Run')][AllowEmptyString()][string]$Run
     )
     $shown = '{0}/{1}' -f $Window, $Key
     if ($PSCmdlet.ParameterSetName -eq 'Run') { return Get-UDCommandHit -Window $shown -Source $Source -Run $Run -Roles $Roles }
 
     $name = '{0}/{1}' -f $Key, $Source
-    $place = Enter-UDCommandSearch -Source $name -MaxConcurrentSearches $MaxConcurrentSearches -MaxPerSource $MaxSearchesPerSource -TimeoutSec $SearchTimeout
+    $place = Enter-UDCommandSearch -Source $name -MaxConcurrentSearches $MaxConcurrentSearches -MaxPerSource $MaxSearchesPerSource -TimeoutSec $SearchTimeout -NoThreadIncrease:$NoThreadIncrease
     if (-not $place) { return @{ state = 'busy' } }
     try { $found = @(& $Search) }
     catch {

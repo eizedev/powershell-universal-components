@@ -11,7 +11,7 @@
         { "name": "section", "state": "parameter", "parameter": "-Section, and -SectionOrder of the palette" },
         { "name": "icon", "state": "parameter", "parameter": "-Icon" },
         { "name": "subtitle", "state": "parameter", "parameter": "-Description" },
-        { "name": "perform", "state": "parameter", "parameter": "-OnClick, -Href" },
+        { "name": "perform", "state": "parameter", "parameter": "-OnClick, -Href, -CopyText" },
         { "name": "parent", "state": "parameter", "parameter": "-Items" },
         { "name": "priority", "state": "later" }
       ]

@@ -37,15 +37,15 @@ $items = @(
         New-UDCommandItem -Text 'As the app' -Keywords 'reset' -OnClick { Reset-UDTheme }
     }
 
-    New-UDCommandItem -Text 'Show me around' -Description 'A tour of the portal' -Section 'Help' -Icon (New-UDIcon -Icon Route) -Keywords 'tour', 'help' -OnClick { Start-UDTour -Id 'portal' }
-    New-UDCommandItem -Text 'How do I order a server?' -Description 'A tour through the form' -Section 'Help' -Icon (New-UDIcon -Icon Route) -Keywords 'tour', 'help' -OnClick { Start-UDTour -Id 'order' }
+    New-UDCommandItem -Text 'Show me around' -Description 'A tour of the portal' -Section 'Help' -InHelp -Icon (New-UDIcon -Icon Route) -Keywords 'tour', 'help' -OnClick { Start-UDTour -Id 'portal' }
+    New-UDCommandItem -Text 'How do I order a server?' -Description 'A tour through the form' -Section 'Help' -InHelp -Icon (New-UDIcon -Icon Route) -Keywords 'tour', 'help' -OnClick { Start-UDTour -Id 'order' }
     $links
 )
 #endregion
 
 New-UDCommandPalette -Id 'palette' -Locale en-GB -Pages $Pages -Items $items -Sources @(
     #region servers
-    New-UDCommandSource -Name 'Servers' -Prefix 'srv' -Icon (New-UDIcon -Icon Server) -PageSize 5 -OnSearch {
+    New-UDCommandSource -Name 'Servers' -Prefix 'srv' -Description 'By name, site, what it does, IP or MAC address' -Examples 'web', 'Zurich', '203.0.113.53' -Icon (New-UDIcon -Icon Server) -PageSize 5 -OnSearch {
         $text = [WildcardPattern]::Escape($EventData.Search)
         $hits = @($servers | Where-Object { "$($_.Name) $($_.Site) $($_.Role) $($_.Ip) $($_.Mac)" -like "*$text*" })
         $hits | Select-Object -First $EventData.PageSize | ForEach-Object {
@@ -54,7 +54,7 @@ New-UDCommandPalette -Id 'palette' -Locale en-GB -Pages $Pages -Items $items -So
                     State = $server.State; 'IP address' = $server.Ip; 'MAC address' = $server.Mac; System = $server.System; Owner = $server.Owner
                 }) -Items @(
                 New-UDCommandItem -Text 'Open' -Href "/servers/$($server.Name)"
-                New-UDCommandItem -Text 'Copy the IP address' -Description $server.Ip -OnClick { Set-UDClipboard -Data $server.Ip; Show-UDToast -Message "$($server.Ip) is in the clipboard." }
+                New-UDCommandItem -Text 'Copy the IP address' -Description $server.Ip -CopyText $server.Ip
                 New-UDCommandItem -Text 'Restart' -ConfirmText "Restart $($server.Name) now? Whoever works on it is disconnected." -OnClick {
                     Show-UDToast -Message "$($server.Name) restarts (only in this showcase)." -Duration 5000
                 }
@@ -64,14 +64,14 @@ New-UDCommandPalette -Id 'palette' -Locale en-GB -Pages $Pages -Items $items -So
     #endregion
 
     #region people
-    New-UDCommandSource -Name 'People' -Prefix 'who' -Icon (New-UDIcon -Icon User) -OnSearch {
+    New-UDCommandSource -Name 'People' -Prefix 'who' -Description 'By name, account or phone number' -Examples 'meyer', '0103' -Icon (New-UDIcon -Icon User) -OnSearch {
         $text = [WildcardPattern]::Escape($EventData.Search)
         $people | Where-Object { "$($_.Name) $($_.Account) $($_.Phone)" -like "*$text*" } | ForEach-Object {
             $person = $_
             New-UDCommandItem -Text $person.Name -Description $person.Department -Icon (New-UDIcon -Icon User) -Details ([ordered]@{
                     Account = $person.Account; Mail = $person.Mail; Phone = $person.Phone; Office = $person.Office
                 }) -Items @(
-                New-UDCommandItem -Text 'Copy the mail address' -Description $person.Mail -OnClick { Set-UDClipboard -Data $person.Mail; Show-UDToast -Message "$($person.Mail) is in the clipboard." }
+                New-UDCommandItem -Text 'Copy the mail address' -Description $person.Mail -CopyText $person.Mail
                 New-UDCommandItem -Text 'Reset the password' -ConfirmText "Send $($person.Name) a new password?" -OnClick {
                     Show-UDToast -Message "$($person.Name) gets a new password (only in this showcase)." -Duration 5000
                 }
@@ -81,7 +81,7 @@ New-UDCommandPalette -Id 'palette' -Locale en-GB -Pages $Pages -Items $items -So
     #endregion
 
     #region customers
-    New-UDCommandSource -Name 'Customers' -Prefix 'cust' -Icon (New-UDIcon -Icon Building) -OnSearch {
+    New-UDCommandSource -Name 'Customers' -Prefix 'cust' -Description 'By name, number, city or contact' -Examples 'Webster', 'C-1003', 'Zurich' -Icon (New-UDIcon -Icon Building) -OnSearch {
         $text = [WildcardPattern]::Escape($EventData.Search)
         $customers | Where-Object { "$($_.Number) $($_.Name) $($_.City) $($_.Contact)" -like "*$text*" } | ForEach-Object {
             New-UDCommandItem -Text $_.Name -Description "$($_.Number), $($_.City)" -Icon (New-UDIcon -Icon Building) -Href "/customers/$($_.Number)" -Details ([ordered]@{
@@ -92,7 +92,7 @@ New-UDCommandPalette -Id 'palette' -Locale en-GB -Pages $Pages -Items $items -So
     #endregion
 
     #region tickets
-    New-UDCommandSource -Name 'Tickets' -Prefix 'tic' -Icon (New-UDIcon -Icon Ticket) -OnSearch {
+    New-UDCommandSource -Name 'Tickets' -Prefix 'tic' -Description 'By number, title or customer' -Examples 'T-4711', 'printer' -Icon (New-UDIcon -Icon Ticket) -OnSearch {
         $text = [WildcardPattern]::Escape($EventData.Search)
         $tickets | Where-Object { "$($_.Number) $($_.Title) $($_.Customer)" -like "*$text*" } | ForEach-Object {
             $ticket = $_
@@ -110,11 +110,11 @@ New-UDCommandPalette -Id 'palette' -Locale en-GB -Pages $Pages -Items $items -So
 
     #region slow
     # slow on purpose, to see that the others do not wait for it
-    New-UDCommandSource -Name 'Archive' -Prefix 'arc' -Icon (New-UDIcon -Icon BoxArchive) -OnSearch {
-        Start-Sleep -Seconds 3
-        New-UDCommandItem -Text "Report about $($EventData.Search)" -Description 'Found after three seconds' -Icon (New-UDIcon -Icon BoxArchive) -Href '/overview'
+    New-UDCommandSource -Name 'Archive' -Prefix 'arc' -Description 'Old reports. Slow on purpose: it answers after five seconds' -Icon (New-UDIcon -Icon BoxArchive) -OnSearch {
+        Start-Sleep -Seconds 5
+        New-UDCommandItem -Text "Report about $($EventData.Search)" -Description 'Found after five seconds. This source is slow on purpose' -Icon (New-UDIcon -Icon BoxArchive) -Href '/overview'
     }
     # does not work on purpose, to see what the reader gets to know. It is asked only when somebody chooses it
-    New-UDCommandSource -Name 'Old phone book' -Prefix 'old' -Icon (New-UDIcon -Icon Phone) -PrefixOnly -OnSearch { throw 'The old phone book was switched off.' }
+    New-UDCommandSource -Name 'Old phone book' -Prefix 'old' -Description 'Searches only when you choose it. Out of order on purpose' -Icon (New-UDIcon -Icon Phone) -PrefixOnly -OnSearch { throw 'The old phone book was switched off.' }
     #endregion
 )

@@ -35,6 +35,17 @@ Search what readers type: a name, but also an IP or a MAC address, a phone numbe
 $hits = $servers | Where-Object { "$($_.Name) $($_.Ip) $($_.Mac)" -like "*$([WildcardPattern]::Escape($EventData.Search))*" }
 ```
 
+### Say what can be found
+
+`-Description` says by what this source finds something, and `-Examples` shows texts that work:
+
+```powershell
+New-UDCommandSource -Name 'Customers' -Prefix 'cust' -Description 'By name, number, city or contact' -Examples 'Webster', 'C-1003' -OnSearch { }
+```
+
+A reader who types `cust:` sees both below the field, and a click on an example searches for it. The
+[help](themes.md#the-help) shows the description too.
+
 ### Details
 
 `-Details` shows fields of the selected entry beside the list, such as the owner and the site of a server. You
@@ -63,10 +74,26 @@ palette asks the reader to search again.
 - With fewer characters, the list offers **Search for "ab"**, and Enter starts it. When the name or a keyword of a page or an action begins with these characters, Enter takes that.
 - With a **prefix**: `srv:web` asks only the source with `-Prefix 'srv'`. A colon after other text, as in a MAC address, is part of the
   text.
-- A source with `-PrefixOnly` is asked only after its prefix, or when the reader chooses it from the list. Use it for a source that is
+- A source with `-PrefixOnly` is asked only after its prefix, or when the reader chooses it from the list, where
+  it stands below the hits under **Not searched yet**. Use it for a source that is
   slow or costs money. On the palette, the switch holds for all sources.
 - These settings are for the palette in the browser. Someone who calls the search from their own script can send any text, so check in the
   search script what must not happen.
+
+## When a source finds nothing
+
+A bar below the list names the sources that still search and those that found nothing. It stays in sight while the list
+scrolls. Two parameters of the palette change that, each on its own: `-SearchingSources` for those that still search, and
+`-EmptySources` for those that found nothing. Both take these values:
+
+| Value | What readers see | Good for |
+| --- | --- | --- |
+| `Summary` (default) | the names in the bar | most apps |
+| `Headings` | each source with its heading in the list, beside it a small wheel or **Nothing found** | two or three sources |
+| `Hidden` | nothing about them | readers who need not know where was searched |
+
+A source that does not answer says so with each value. With `-SearchingSources Hidden`, a reader can take a slow source for one
+that found nothing. When there is no hit yet, the palette still says **Searching …**.
 
 ## When a source fails
 
@@ -82,7 +109,7 @@ limit of their own, because [a script that never ends keeps its place](load.md#a
   `\`, `*`, `(` and `)`.
 - **Return only what this reader may see.** `-Role` on a source or a hit keeps it from others, on the server. Finer rules go into the
   search script: `$User` and `$Roles` are there. Filter before you count: a total of hits tells how many there are. When `-Role` hides one of the returned hits,
-  or there is none, the palette leaves out the total and the link to all hits. A reader can conclude from that that hidden hits match too.
+  or there is none, the palette leaves out the total and the link to all hits. This tells a reader that hidden hits match too.
   Where that matters, leave them out in the script.
 - **The browser shows texts as text.** HTML from your data does not run. An address other than `http`, `https` or a page of the app opens nothing.
 - **A hit's script stays on the server.** The browser gets a number, which works only for the same user in the window that searched. Its `-Role` is checked again on the click.

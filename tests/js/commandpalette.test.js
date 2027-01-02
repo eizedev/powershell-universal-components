@@ -4,12 +4,13 @@ import { flatten, stillFits, toAction } from "../../modules/PowerShellUniversal.
 import { isShort, readQuery, wantedOf } from "../../modules/PowerShellUniversal.Component.CommandPalette/Components/query.js";
 import { forgetRecent, readRecent, storageName, toKeep, withRecent, writeRecent } from "../../modules/PowerShellUniversal.Component.CommandPalette/Components/recent.js";
 import { createSearches, LANES, PATIENCE, pauseAfter, SLOW_LANES } from "../../modules/PowerShellUniversal.Component.CommandPalette/Components/searches.js";
+import { HELP, helpFor, helpParts, helpSections, pageTitle } from "../../modules/PowerShellUniversal.Component.CommandPalette/Components/help.js";
 import { movedRows } from "../../modules/PowerShellUniversal.Component.CommandPalette/Components/moved.js";
 import { keysOf, toKbar } from "../../modules/PowerShellUniversal.Component.CommandPalette/Components/shortcut.js";
-import { firstRow, messageOf, sectionsFor } from "../../modules/PowerShellUniversal.Component.CommandPalette/Components/view.js";
+import { barOf, firstRow, messageOf, placesOf, sectionsFor } from "../../modules/PowerShellUniversal.Component.CommandPalette/Components/view.js";
 
 const texts = { cancel: "Cancel", confirm: "Yes" };
-const labels = { recent: "Used last", searchIn: "Search in", retry: "Try again", all: "Show all", allOf: "Show all {count}", force: "Search for {text}", searching: "Searching", failed: "{source} does not answer", searchFailed: "The search does not answer", count: "{count} results", empty: "Nothing found" };
+const labels = { recent: "Used last", notSearched: "Not searched yet", searchHere: "Search {text} here", onChoice: "Only when chosen", emptyIn: "Nothing found in:", searchingIn: "Still searching:", namesMore: "{names} and {count} more", help: "Help", helpSources: "What you can search", helpShortcuts: "Shortcuts of this app", helpKeys: "Keys in the palette", helpMore: "More help", retry: "Try again", all: "Show all", allOf: "Show all {count}", force: "Search for {text}", searching: "Searching", failed: "{source} does not answer", searchFailed: "The search does not answer", count: "{count} results", empty: "Nothing found" };
 const rowsOf = (sections) => sections.flatMap((section) => [`# ${section.heading}`, ...section.rows.map((row) => row.text)]);
 
 test("a tree becomes a list in which an entry names its parent, and equal names stay apart", () => {
@@ -185,7 +186,7 @@ test("a source that does not answer says so, and can be asked again", async (con
     run.stop();
 });
 
-const view = (more) => ({ results: [], inside: null, query: { text: "", scope: null }, recent: [], groups: [], found: () => [], offered: [], short: false, order: [], labels, ...more });
+const view = (more) => ({ results: [], inside: null, query: { text: "", scope: null }, recent: [], groups: [], found: () => [], offered: [], help: [], places: placesOf({}), short: false, order: [], labels, ...more });
 const entriesOf = (items, source = "item") => flatten(items, source, texts);
 const matches = (entries) => entries.map((entry) => toAction(entry, () => {}));
 
@@ -207,10 +208,72 @@ test("the answers to a question show only inside it", () => {
 });
 
 test("a source that failed is never 'Nothing found'", () => {
-    const message = (groups) => { const shown = view({ query: { text: "web", scope: null }, groups }); return messageOf(sectionsFor(shown), shown); };
+    const message = (groups) => {
+        const shown = view({ query: { text: "web", scope: null }, groups });
+        const sections = sectionsFor(shown);
+        return messageOf(sections, { ...shown, searching: groups.some((group) => group.state === "searching") });
+    };
     assert.equal(message([{ name: "A", state: "done" }]), "Nothing found");
     assert.equal(message([{ name: "A", state: "done" }, { name: "B", state: "failed" }]), "B does not answer");
     assert.equal(message([{ name: "A", state: "searching" }]), "Searching");
+});
+
+test("sources without a hit stand in the bar, in the list, or nowhere, and one that fails always shows", () => {
+    const groups = [{ name: "Servers", state: "done" }, { name: "People", state: "done" }, { name: "Archive", state: "searching" }, { name: "Old", state: "failed" }];
+    const hit = entriesOf([{ text: "Jonas Meyer" }], "found/People");
+    const shown = (empty, searching) => {
+        const places = placesOf({ emptySources: empty, searchingSources: searching });
+        const sections = sectionsFor(view({ query: { text: "meyer", scope: null }, groups, places, found: (name) => (name === "People" ? hit : []) }));
+        return [sections.map((section) => section.heading), barOf(groups, sections, places, labels).map((line) => `${line.label} ${line.names}`)];
+    };
+    assert.deepEqual(shown("Summary"), [["People", "Old"], ["Still searching: Archive", "Nothing found in: Servers"]]);
+    assert.deepEqual(shown("Headings", "Headings"), [["Servers", "People", "Archive", "Old"], []]);
+    assert.deepEqual(shown("Headings"), [["Servers", "People", "Old"], ["Still searching: Archive"]]);
+    assert.deepEqual(shown("Summary", "Headings"), [["People", "Archive", "Old"], ["Nothing found in: Servers"]]);
+    assert.deepEqual(shown("Hidden", "Hidden"), [["People", "Old"], []]);
+    assert.deepEqual(shown("Hidden"), [["People", "Old"], ["Still searching: Archive"]]);
+    const many = Array.from({ length: 20 }, (_, index) => ({ name: `S${index + 1}`, state: "done" }));
+    const [line] = barOf(many, [], placesOf({}), labels);
+    assert.deepEqual([line.names, line.all.split(", ").length], ["S1, S2, S3, S4, S5 and 15 more", 20]);
+});
+
+test("a source that is searched only on choice stands apart and says what Enter does", () => {
+    const sections = sectionsFor(view({ query: { text: "meyer", scope: null }, offered: [{ name: "Old phone book", prefix: "old" }] }));
+    assert.deepEqual([sections[0].heading, sections[0].apart, sections[0].rows[0].hint, sections[0].rows[0].description], ["Not searched yet", true, "Search meyer here", "Only when chosen"]);
+});
+
+const helpOf = (more = {}) => helpParts({
+    palette: {}, hasDetails: false, labels,
+    sources: [{ name: "Servers", prefix: "srv", description: "By name" }, { name: "People" }],
+    own: entriesOf([{ text: "Overview", shortcut: "g o", href: "/overview" }, { text: "Manual", href: "https://example.com", inHelp: true }, { text: "Other" }]),
+    ...more
+});
+
+test("the help shows the keys of the app, the sources, the keys of the palette and the app's own entries", () => {
+    const parts = helpOf();
+    assert.deepEqual(parts.map((part) => part.name), ["shortcuts", "sources", "keys", "more"]);
+    assert.deepEqual([parts[1].rows[0].shortcut, parts[1].rows[0].target, parts[3].rows[0].of.id], [["srv:"], "Servers", "item/Manual"]);
+    assert.equal(firstRow(helpSections({ parts, page: HELP, text: "", size: 8, labels }).flatMap((section) => section.rows), false).text, "Overview");
+    // nothing to show, no part. One search without a name is no place to choose
+    assert.deepEqual(helpOf({ own: [], palette: { oneSource: true } }).map((part) => part.name), ["keys"]);
+    assert.equal(helpOf({ palette: { noShortcut: true } })[2].rows.length, parts[2].rows.length - 1);
+});
+
+test("a part of the help with many entries is one line that opens them, and typing finds them all the same", () => {
+    const sources = Array.from({ length: 20 }, (_, index) => ({ name: `Source ${index + 1}`, description: index === 15 ? "Invoices" : "" }));
+    const parts = helpOf({ sources });
+    const show = (page, text = "") => helpSections({ parts, page, text, size: 8, labels });
+    const line = show(HELP)[1];
+    assert.deepEqual([line.heading, line.rows.length, line.rows[0].page, line.rows[0].hasItems, line.rows[0].description], ["", 1, "sources", true, "Source 1, Source 2, Source 3 and 17 more"]);
+    assert.equal(show("sources")[0].rows.length, 20);
+    assert.equal(pageTitle(parts, "sources", labels), "What you can search");
+    assert.deepEqual(show(HELP, "invoi").flatMap((section) => section.rows).map((row) => row.text), ["Source 16"]);
+});
+
+test("the search finds the help and its parts by their words, and not by two letters", () => {
+    const pages = (text) => helpFor(text, helpOf(), labels).map((entry) => entry.page);
+    assert.deepEqual([pages("shortcuts"), pages("keys"), pages("help"), pages("ke"), pages("server")], [["shortcuts"], ["keys"], ["help"], [], []]);
+    assert.equal(helpFor("shortcuts", helpOf(), labels)[0].step, "");
 });
 
 test("what was found before stays while it fits, also without accents", () => {
@@ -255,7 +318,7 @@ test("used last keeps no hit that needs a role or asks first, and no description
 
 test("what a reader typed and a source is called stays as it is in the texts", () => {
     const groups = [{ name: "$& and $1", state: "failed" }];
-    const sections = sectionsFor({ results: [], inside: null, query: { text: "$&", scope: null }, recent: [], groups, found: () => [], offered: [], short: true, few: true, order: [], labels });
+    const sections = sectionsFor({ results: [], inside: null, query: { text: "$&", scope: null }, recent: [], groups, found: () => [], offered: [], help: [], places: placesOf({}), short: true, few: true, order: [], labels });
     assert.deepEqual([sections.at(-1).rows[0].text, sections[0].failed], ["Search for $&", "$& and $1 does not answer"]);
 });
 
@@ -263,6 +326,7 @@ test("Mod is Cmd on a Mac and Ctrl elsewhere", () => {
     assert.equal(toKbar("Mod+K"), "$mod+k");
     assert.deepEqual(keysOf("Mod+K", true), ["⌘", "K"]);
     assert.deepEqual(keysOf("Mod+Shift+P", false), ["Ctrl", "Shift", "P"]);
+    assert.deepEqual(keysOf("$mod+d", false), ["Ctrl", "D"]);
 });
 
 

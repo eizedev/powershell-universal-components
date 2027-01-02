@@ -4,7 +4,7 @@ function New-UDCommandItem {
         An entry of a command palette: a page, an action, a hit of a search, or a group of more entries.
     .DESCRIPTION
         Use it in -Items of New-UDCommandPalette and in a search script.
-        Choosing an entry opens its -Href, runs its -OnClick or shows its -Items.
+        Choosing an entry opens its -Href, runs its -OnClick, copies its -CopyText or shows its -Items.
     .PARAMETER Text
         What the reader sees and searches.
     .PARAMETER Name
@@ -13,7 +13,9 @@ function New-UDCommandItem {
         A second line. It is searched too.
     .PARAMETER Href
         A page of the app, such as /servers, or a web address, which opens in a new tab. Ctrl+Enter (Cmd+Enter on a Mac)
-        opens both in a new tab.
+        opens both in a new tab, and the palette stays open.
+    .PARAMETER CopyText
+        A text the browser puts into the clipboard, without a script on the server.
     .PARAMETER Section
         The heading the entry stands under. A hit stands under the name of its source.
     .PARAMETER Keywords
@@ -22,6 +24,9 @@ function New-UDCommandItem {
         An icon from New-UDIcon.
     .PARAMETER Shortcut
         Keys that run it while the palette is closed, one after the other, such as 'g s'. They do nothing in a text field.
+        The palette's help lists them.
+    .PARAMETER InHelp
+        Shows the entry in the palette's help too, such as a link to your documentation.
     .PARAMETER Role
         The PSU roles that may see and run it. Any of them is enough. It holds for its -Items too. Without the role the entry
         is not sent to the browser, and the server refuses to run it. The page behind -Href needs its own check.
@@ -50,22 +55,25 @@ function New-UDCommandItem {
         [ValidateNotNullOrEmpty()][string]$Name,
         [string]$Description,
         [string]$Href,
+        [string]$CopyText,
         [string]$Section,
         [string[]]$Keywords,
         [object]$Icon,
         [string]$Shortcut,
+        [switch]$InHelp,
         [ValidateNotNullOrEmpty()][string[]]$Role,
         [object]$Details,
         [string]$ConfirmText,
         [Endpoint]$OnClick,
         [object]$Items
     )
-    if ($Items -and ($OnClick -or $Href -or $ConfirmText)) { throw "New-UDCommandItem '$Text': -Items shows more entries, so it excludes -OnClick, -Href and -ConfirmText." }
-    if ($OnClick -and $Href) { throw "New-UDCommandItem '$Text': give -OnClick or -Href." }
+    if ($Items -and ($OnClick -or $Href -or $CopyText -or $ConfirmText)) { throw "New-UDCommandItem '$Text': -Items shows more entries, so it excludes -OnClick, -Href, -CopyText and -ConfirmText." }
+    if (@($OnClick, $Href, $CopyText | Where-Object { $_ }).Count -gt 1) { throw "New-UDCommandItem '$Text': give one of -OnClick, -Href and -CopyText." }
     $item = @{ part = 'commandItem' }
-    foreach ($parameter in 'Text', 'Name', 'Description', 'Href', 'Section', 'Keywords', 'Icon', 'Shortcut', 'Role', 'ConfirmText') {
+    foreach ($parameter in 'Text', 'Name', 'Description', 'Href', 'CopyText', 'Section', 'Keywords', 'Icon', 'Shortcut', 'Role', 'ConfirmText') {
         if ($PSBoundParameters.ContainsKey($parameter)) { $item[(ConvertTo-PSUComponentPropName $parameter)] = $PSBoundParameters[$parameter] }
     }
+    if ($InHelp) { $item.inHelp = $true }
     if ($null -ne $Details) { $item.details = ConvertTo-UDCommandDetail -InputObject $Details }
     if ($OnClick) {
         $item.onClick = $OnClick

@@ -86,6 +86,9 @@ Text that has to stand on a chart or a picture, such as the name of a target lin
 - An item with text, such as an event or a task, has a tint of its colour, a fine border in the full colour
   and the normal text colour.
 - A selected item has a solid ring in the accent colour. It must stand out on an item of the same colour too.
+- The selected row of a list or a table has a ground with a little of the accent colour in it, `--psu-default-highlight-share`,
+  so it follows an app's accent. Grey grounds are for the mouse over something and for menus. In a list of its own the row has
+  small round corners and a gap of 8 px to the edges, without a coloured bar. With high contrast switched on in the system it has a ring too.
 - Where the keyboard moves from item to item, its position is a dashed line, so it differs from the selection.
   Buttons and fields keep the solid outline.
 

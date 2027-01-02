@@ -4,7 +4,7 @@ New-UDPage -Name 'Servers' -Url '/servers' -Icon (New-UDIcon -Icon Server) -Cont
     . $tours
     New-UDElement -Tag div -Attributes $column.Clone() -Content {
         New-UDTypography -Variant h5 -Text 'Servers'
-        New-UDElement -Tag p -Attributes $intro.Clone() -Content { 'The palette knows each of them by its name, its site, what it does and its addresses.' }
+        New-UDElement -Tag p -Attributes $intro.Clone() -Content { 'The palette knows each of them by its name, its site, what it does and its addresses. Click on an IP address to search for it: three servers share 203.0.113.53.' }
         # the palette's "Show all" leads here with the text of the search
         $search = [string]$Query['search']
         $listed = if ($search) { @($servers | Where-Object { "$($_.Name) $($_.Site) $($_.Role) $($_.Ip) $($_.Mac)" -like "*$([WildcardPattern]::Escape($search))*" }) } else { $servers }
@@ -14,7 +14,11 @@ New-UDPage -Name 'Servers' -Url '/servers' -Icon (New-UDIcon -Icon Server) -Cont
                 New-UDTableColumn -Property Name -Title 'Name'
                 New-UDTableColumn -Property Role -Title 'Role'
                 New-UDTableColumn -Property Site -Title 'Site'
-                New-UDTableColumn -Property Ip -Title 'IP address'
+                New-UDTableColumn -Property Ip -Title 'IP address' -Render {
+                    # the palette opens with this address in its field
+                    $address = $EventData.Ip
+                    New-UDLink -Text $address -OnClick { Show-UDCommandPalette -Id 'palette' -Search "srv:$address" }
+                }
                 New-UDTableColumn -Property State -Title 'State'
             )
         }

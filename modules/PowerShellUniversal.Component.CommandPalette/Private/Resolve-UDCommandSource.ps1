@@ -7,7 +7,7 @@ function Resolve-UDCommandSource {
     .PARAMETER Source
         The sources from New-UDCommandSource.
     .PARAMETER Setting
-        The palette's Key, MaxConcurrentSearches, MaxSearchesPerSource and SearchTimeout.
+        The palette's Key, MaxConcurrentSearches, MaxSearchesPerSource, SearchTimeout and NoThreadIncrease.
     .PARAMETER Roles
         The reader's roles.
     .EXAMPLE

@@ -44,13 +44,14 @@ export function flatten(items, source, texts, parent = null) {
             script: source === "item" ? text(item.onClick) : "",
             run: source.startsWith("found/") ? text(item.run) : "",
             href: text(item.href),
+            copy: text(item.copyText),
             hasItems: children.length > 0
         };
         return [entry, ...flatten(children, source, texts, entry)];
     });
 }
 
-/** The entry as kbar takes it. It keeps `entry`, for the row that draws it. */
+/** The entry as kbar takes it, without its keys: useShortcuts.js listens for them. It keeps `entry`, for the row that draws it. */
 export const toAction = (entry, perform) => ({
     id: entry.id,
     name: entry.text,
@@ -59,7 +60,6 @@ export const toAction = (entry, perform) => ({
     keywords: entry.keywords.map((word) => word.replaceAll(",", " ")).join(","),
     section: entry.section || undefined,
     parent: entry.parent?.id,
-    shortcut: entry.shortcut.length ? entry.shortcut : undefined,
     perform: entry.hasItems ? undefined : () => perform(entry),
     entry
 });

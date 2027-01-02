@@ -36,8 +36,7 @@ The palette keeps PSU free for the other apps:
 - One reader has no limit of their own. Someone who calls the searches from their own script, past the palette, can take all places.
 - A search that finds no free place waits in the browser and tries again. The reader sees the loading wheel. After six times `-SearchTimeout`, a minute, the source says that it does not answer.
 - When a reader types on, a search that has not started yet is dropped.
-- .NET starts only as many threads at once as the server has processor cores. The module raises that number for PSU's process
-  by its places, so waiting searches do not hold up the quick ones.
+- The palettes of all apps in the same PSU process share these places.
 
 With the limits above, 30 readers who searched a system that takes two seconds, all at the same moment, waited 10 seconds
 as the median and about 23 at most. And 10 readers searched 20 sources each, three of which take five seconds:
@@ -56,6 +55,21 @@ New-UDCommandPalette -Id 'palette' -Sources $sources -MaxConcurrentSearches 30 -
 ```
 
 With several palettes in one PSU process, give them the same numbers. Several PSU servers each count for themselves.
+
+## The threads of PSU's process
+
+A script needs a thread of .NET. .NET starts as many at once as the server has processor cores; each further one comes a little later.
+With four cores, four searches that wait for a slow system would hold up the fifth, and the pages of other apps too.
+
+So the first search raises the number .NET starts at once by `-MaxConcurrentSearches`, 8 without a setting. This changes the
+whole PSU process, all its apps included. It is no setting of PSU and is written nowhere: after a restart of PSU it is
+gone, until the next search. A thread that waits costs a little memory and no computing power.
+
+`-NoThreadIncrease` leaves the number alone. Use it when you set the number yourself, for example with
+[.NET's own variable](https://learn.microsoft.com/en-us/dotnet/core/runtime-config/threading) for PSU's process. With several palettes, set it on
+each: the first one without the switch raises the number for all.
+
+This is not PSU's limit of 25 scripts. [That one](#raise-psus-limit) stays as it is.
 
 ## A script that never ends
 

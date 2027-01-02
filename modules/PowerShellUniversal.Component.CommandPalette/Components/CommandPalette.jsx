@@ -1,32 +1,25 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import { KBarPortal, KBarProvider, useKBar, useMatches, VisualState } from "kbar";
-import { callEndpoint, partsOf } from "../../../shared/js/endpointAnswer.js";
-import { addressOf, linkOf, openPage } from "../../../shared/js/pages.js";
 import { useLatest } from "../../../shared/js/useLatest.js";
+import { carryOut } from "./carryOut.js";
 import { Dialog } from "./Dialog";
+import { helpFor, helpParts, helpSections, pageTitle } from "./help.js";
 import { commandpaletteLabels } from "./labels.js";
 import { isShort, readQuery, wantedOf } from "./query.js";
 import { Icon, Keys } from "./Row";
 import { keysOf, NO_KEY, toKbar } from "./shortcut.js";
+import { useActions } from "./useActions.js";
 import { useCommands } from "./useCommands.js";
 import { useEntries } from "./useEntries.js";
+import { usePlace } from "./usePlace.js";
 import { leadsHere, useRecent } from "./useRecent.js";
+import { useShortcuts } from "./useShortcuts.js";
 import { useSources } from "./useSources.js";
-import { messageOf, sectionsFor } from "./view.js";
+import { barOf, messageOf, placesOf, sectionsFor } from "./view.js";
 
 const NONE = [];
-
-/** Does what an entry is for: opens its address or runs its script. */
-async function carryOut(entry, { palette, labels }, newTab) {
-    const link = linkOf(entry.href);
-    if (link?.page && !newTab) return openPage(link.page);
-    if (link) return window.open(link.page ? addressOf(link.page) : link.address, "_blank", "noopener");
-    if (entry.script) return callEndpoint(palette[entry.script], {});
-    if (!entry.run) return null;
-    const answer = await callEndpoint(palette.onRun, { source: entry.source.slice("found/".length), run: entry.run });
-    if (partsOf(answer).includes("expired")) window.UniversalDashboard?.toaster?.show?.({ message: labels.expired });
-    return answer;
-}
+/** After so many characters a search starts by itself. */
+const MIN_LENGTH = 3;
 
 /** What starts a search. The one source of -OnSearch has no prefix, so with -PrefixOnly it waits for Enter. */
 const startOf = ({ prefixOnly, oneSource }, minimum) => (oneSource && prefixOnly ? { minimum: Infinity, prefixOnly: false } : { minimum, prefixOnly: Boolean(prefixOnly) });
@@ -37,8 +30,73 @@ function useFound(groups, labels, perform) {
     return useEntries(items, labels, perform);
 }
 
+/** What the reader used last, as entries, and the function that keeps one more. */
+function useRecentEntries({ id, user, max, own, sources, labels, perform }) {
+    const closed = useMemo(() => sources.filter((source) => source.restricted).map((source) => source.name), [sources]);
+    const [kept, keep] = useRecent({ id, user, max, entries: own, closed });
+    const names = sources.map((source) => source.name).join("\n");
+    // a hit from a source the reader may not search any more is gone
+    const found = useEntries(useMemo(() => kept.filter((one) => one.found && names.split("\n").includes(one.source)).map((one) => ({ item: one.found, source: "recent" })), [kept, names]), labels, perform);
+    const recent = kept
+        .map((one) => (one.id ? own.find((entry) => entry.id === one.id) : found.find((entry) => entry.item === one.found)))
+        .filter((entry) => entry && !leadsHere(entry))
+        .slice(0, max);
+    return [recent, keep];
+}
+
+/** What stands below the empty field: the sources to choose, or what the chosen one finds. */
+function tipsOf({ palette, sources, query, chosen, text, elsewhere }) {
+    if (palette.noHints || elsewhere || query.text) return null;
+    if (!query.scope) return palette.oneSource || !sources.length ? null : { sources };
+    const { description, examples, prefix } = sources.find((source) => source.name === query.scope) ?? {};
+    const list = [examples ?? NONE].flat().filter(Boolean).map(String);
+    return description || list.length ? { description, examples: list, start: chosen || !text ? "" : `${prefix}:` } : null;
+}
+
+/** The list of a page of the help, or what was found. */
+function listOf({ palette, sources, labels, asked, inside, page, text, parts, groups, found, recent, matches }) {
+    if (page && !inside) return helpSections({ parts, page, text, size: palette.helpGroupSize ?? 8, labels });
+    const { query, prefixOnly } = asked;
+    return sectionsFor({
+        results: matches,
+        inside,
+        query,
+        recent,
+        groups,
+        places: placesOf(palette),
+        found: (name) => found.filter((entry) => !entry.parent && entry.source === `found/${name}`),
+        offered: inside || !query.text ? NONE : sources.filter((source) => prefixOnly || source.prefixOnly),
+        help: query.scope ? NONE : helpFor(query.text, parts, labels),
+        short: isShort(asked),
+        few: query.text.length < (palette.minSearchLength ?? MIN_LENGTH),
+        order: palette.sectionOrder ? [palette.sectionOrder].flat() : NONE,
+        labels
+    });
+}
+
+/** What the window shows. */
+function viewOf(shown) {
+    const { palette, sources, labels, asked, inside, page, chosen, text, parts } = shown;
+    const elsewhere = Boolean(inside || page);
+    const groups = palette.oneSource ? shown.groups.map((group) => ({ ...group, heading: labels.found, failed: labels.searchFailed })) : shown.groups;
+    const sections = listOf({ ...shown, groups });
+    // one source alone says it in its heading and in the message of the window
+    const bar = elsewhere || groups.length < 2 ? NONE : barOf(groups, sections, placesOf(palette), labels);
+    const searching = !elsewhere && groups.some((group) => group.state === "searching");
+    return {
+        sections, bar, searching,
+        query: page ? { text, scope: null } : asked.query,
+        // what the button back leads out of
+        where: inside?.text ?? (page ? pageTitle(parts, page, labels) : chosen),
+        level: inside?.id ?? (page ? `help/${page}` : chosen ? `in/${chosen}` : ""),
+        tips: tipsOf({ palette, sources, query: asked.query, chosen, text, elsewhere }),
+        hasHelp: !palette.noHelp,
+        message: messageOf(sections, { query: asked.query, inside: elsewhere, searching, labels })
+    };
+}
+
 function Palette({ palette, labels, shortcut }) {
-    const { id, user = "", noRecent, minSearchLength = 3, oneSource } = palette;
+    const { id, user = "", noRecent, minSearchLength = MIN_LENGTH } = palette;
     const sources = palette.sources ?? NONE;
     const maxRecent = noRecent ? 0 : palette.maxRecent ?? 5;
     const { query: kbar, open, text, root, actions: known } = useKBar((state) => ({
@@ -47,18 +105,9 @@ function Palette({ palette, labels, shortcut }) {
         root: state.currentRootActionId ?? null,
         actions: state.actions
     }));
-    const [chosen, setChosen] = useState(null);
-    const [forced, setForced] = useState("");
-    // what stood in the field before the reader opened an entry, to go back to
-    const [before, setBefore] = useState({});
-    const [wasOpen, setWasOpen] = useState(open);
-    if (wasOpen !== open) {
-        // each opening starts anew
-        setWasOpen(open);
-        setChosen(null);
-        setForced("");
-        setBefore({});
-    }
+    const inside = root ? known[root]?.entry ?? null : null;
+    const place = usePlace(kbar, { open, text, root, inside });
+    const { chosen, page, forced } = place;
 
     // the next opening starts with an empty field. Not at the opening itself: an entry's shortcut opens inside that entry
     const reset = useCallback(() => { kbar.setSearch(""); kbar.setCurrentRootAction(null); }, [kbar]);
@@ -71,72 +120,31 @@ function Palette({ palette, labels, shortcut }) {
     }, [latestRef]);
 
     const own = useEntries(useMemo(() => (palette.items ?? NONE).map((item) => ({ item, source: "item" })), [palette.items]), labels, perform);
-    const [kept, keep] = useRecent({ id, user, max: maxRecent, entries: own, closed: useMemo(() => sources.filter((source) => source.restricted).map((source) => source.name), [sources]) });
+    const [recent, keep] = useRecentEntries({ id, user, max: maxRecent, own, sources, labels, perform });
     useEffect(() => { keeperRef.current = keep; }, [keep]);
-    const names = sources.map((source) => source.name).join("\n");
-    // a hit from a source the reader may not search any more is gone
-    const keptFound = useEntries(useMemo(() => kept.filter((one) => one.found && names.split("\n").includes(one.source)).map((one) => ({ item: one.found, source: "recent" })), [kept, names]), labels, perform);
 
-    const inside = root ? known[root]?.entry ?? null : null;
     const asked = { sources, query: readQuery(text, sources, chosen), ...startOf(palette, minSearchLength), forced };
-    const { groups, retry } = useSources({ palette, sources, wanted: open ? wantedOf(asked) : {}, paused: inside !== null });
+    const { groups, retry } = useSources({ palette, sources, wanted: open ? wantedOf(asked) : {}, paused: Boolean(inside || page) });
     const found = useFound(groups, labels, perform);
     const { results, rootActionId } = useMatches();
 
-    const recent = kept
-        .map((one) => (one.id ? own.find((entry) => entry.id === one.id) : keptFound.find((entry) => entry.item === one.found)))
-        .filter((entry) => entry && !leadsHere(entry))
-        .slice(0, maxRecent);
-    const sections = sectionsFor({
-        results: (rootActionId ?? null) === root ? results : NONE,
-        inside,
-        query: asked.query,
-        recent,
-        groups: groups.map((group) => (oneSource ? { ...group, heading: labels.found, failed: labels.searchFailed } : group)),
-        found: (name) => found.filter((entry) => !entry.parent && entry.source === `found/${name}`),
-        offered: inside || !asked.query.text ? NONE : sources.filter((source) => asked.prefixOnly || source.prefixOnly),
-        short: isShort(asked),
-        few: asked.query.text.length < minSearchLength,
-        order: palette.sectionOrder ? [palette.sectionOrder].flat() : NONE,
-        labels
-    });
-
-    const close = () => kbar.setVisualState(VisualState.animatingOut);
-    const enter = (entry) => {
-        setBefore({ ...before, [entry.id]: { text, root } });
-        kbar.setSearch("");
-        kbar.setCurrentRootAction(entry.id);
-    };
-    const back = () => {
-        const last = before[inside?.id];
-        kbar.setSearch(last?.text ?? "");
-        if (inside) kbar.setCurrentRootAction(last?.root ?? null);
-        else setChosen(null);
-    };
-    const steps = { cancel: back, retry: (entry) => retry(entry.target), source: (entry) => setChosen(entry.target), force: () => setForced(asked.query.text) };
-    const actions = {
-        reset,
-        back,
-        open: enter,
-        type: (value) => kbar.setSearch(value),
-        // kbar asks for its field once more when Enter has already led to another page, and throws without one
-        inputRef: (element) => { if (element) kbar.inputRefSetter(element); },
-        chooseSource: (name) => setChosen(name),
-        choose(entry, { newTab }) {
-            if (entry.hasItems) return enter(entry);
-            if (Object.hasOwn(steps, entry.step)) return steps[entry.step](entry);
-            perform(entry.step === "confirm" ? entry.parent : entry, newTab);
-            return close();
-        }
-    };
+    const hasDetails = sources.length > 0 || own.some((entry) => entry.details.length);
+    const parts = useMemo(() => (palette.noHelp ? NONE : helpParts({ palette, sources, own, hasDetails, labels })), [palette, sources, own, hasDetails, labels]);
+    const actions = useActions({ kbar, place, palette, text, query: asked.query, free: !text && !inside && !page, retry, perform, reset });
+    useShortcuts(own, open, palette.shortcutDelay ?? 400, actions.run);
 
     useCommands(id, (command, search) => {
-        if (search) kbar.setSearch(String(search));
+        // a search goes over everything, also when the reader is somewhere in the palette
+        if (search) {
+            place.clear();
+            kbar.setCurrentRootAction(null);
+            kbar.setSearch(String(search));
+        }
         kbar.setVisualState(command.startsWith("show") ? VisualState.animatingIn : VisualState.animatingOut);
     }, () => ({ id, open, query: open ? text : "" }));
 
-    const hasDetails = sources.length > 0 || own.some((entry) => entry.details.length);
-    const view = { sections, hasDetails, inside, query: asked.query, text, scope: chosen, tips: palette.noHints || oneSource ? null : sources, message: messageOf(sections, { query: asked.query, inside, labels }) };
+    const matches = (rootActionId ?? null) === root ? results : NONE;
+    const view = viewOf({ palette, sources, labels, asked, inside, page, chosen, text, parts, groups, found, recent, matches });
     return (
         <>
             <span id={id} className={["udcommandpalette", palette.className].filter(Boolean).join(" ")} style={palette.style}>
@@ -146,7 +154,7 @@ function Palette({ palette, labels, shortcut }) {
                     </button>
                 )}
             </span>
-            <KBarPortal><Dialog palette={palette} labels={labels} view={view} actions={actions} modifier={keysOf("Mod")[0]} /></KBarPortal>
+            <KBarPortal><Dialog palette={palette} labels={labels} view={{ ...view, text, inside, hasDetails, cameFrom: place.cameFrom }} actions={actions} modifier={keysOf("Mod")[0]} /></KBarPortal>
         </>
     );
 }
