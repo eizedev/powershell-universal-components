@@ -303,47 +303,45 @@ export const SCENES = {
             // one word searches everywhere, and the slow archive holds up nobody
             await find("web", 300);
             await option("Web shop shows an error").waitFor();
-            await reader.wait(2400);
+            await reader.wait(2200);
             await select("srv-web02");
-            await reader.wait(1700);
+            await reader.wait(1500);
+            // a hit leads on into the app: the page of a server
             await reader.press("ArrowRight", 1300);
-            await reader.press("Enter", 1700);
-            await reader.press("ArrowDown", 600);
             await reader.press("Enter", 300);
-            await page.getByText("srv-web02 restarts.").waitFor();
-            await reader.wait(1600);
-            // one system only: what can be searched there, and examples
-            await find("cust:", 1700);
-            await reader.click(reader.button("Northwind"), { wait: 500 });
-            await page.getByText("Sam Hill").waitFor();
-            await reader.wait(1800);
-            await reader.escape(3);
-            // tickets open in tabs behind this one
+            await page.getByText("The web shop does not answer").waitFor();
+            await reader.wait(2600);
+            // and a ticket in a modal
             await find("inc:web", 300);
             await option("Webcam does not start").waitFor();
             await reader.wait(1100);
-            await reader.press("Control+Enter", 800);
-            await reader.press("ArrowDown", 500);
-            await reader.press("Control+Enter", 1400);
-            await reader.escape(3);
-            // the help knows the keys, and one of them leads to the servers
+            await reader.press("Enter", 300);
+            await reader.button("Take it").waitFor();
+            await reader.wait(1500);
+            await reader.click(reader.button("Take it"), { wait: 300 });
+            await page.getByText("INC-2041 is yours.").waitFor();
+            await reader.wait(1700);
+            // the help: what can be searched, and the keys
             await reader.press("Control+K", 700);
-            await reader.press("?", 3200);
+            await reader.press("?", 3000);
+            await page.getByText("Close the palette", { exact: true }).evaluate((row) => row.scrollIntoView({ behavior: "smooth", block: "center" }));
+            await reader.wait(3200);
             await reader.escape(3);
+            // one of these keys leads to the servers, and an address there opens the palette
             await reader.press("g s", 300);
             await page.getByText("203.0.113.53").first().waitFor();
-            await reader.wait(1600);
+            await reader.wait(1300);
             await reader.click(page.getByText("203.0.113.53").first(), { wait: 300, before: 600 });
             await option("srv-dns03").waitFor();
             await reader.wait(1300);
             await reader.press("ArrowDown", 800);
-            await reader.press("ArrowDown", 1500);
+            await reader.press("ArrowDown", 1300);
             await reader.escape(3);
             const other = theme === "dark" ? "light" : "dark";
             await find(other, 900);
             await reader.press("Enter", 300);
             await page.locator(`html[data-theme="${other}"]`).waitFor();
-            await reader.wait(1900);
+            await reader.wait(1700);
             await find("tour", 900);
             await reader.press("Enter", 300);
             await page.locator(".driver-popover-next-btn").first().waitFor();

@@ -18,7 +18,7 @@ BeforeAll {
     # a command of ours that was renamed or removed is in neither list
     $script:psu = @(
         'Hide-UDModal', 'Invoke-UDRedirect', 'New-UDAlert', 'New-UDApp', 'New-UDButton', 'New-UDCard', 'New-UDChip', 'New-UDContainer', 'New-UDDynamic'
-        'New-UDElement', 'New-UDGrid', 'New-UDIcon', 'New-UDLink', 'New-UDPage', 'New-UDSelect', 'New-UDSelectOption', 'New-UDStack', 'New-UDTable'
+        'New-UDElement', 'New-UDForm', 'New-UDGrid', 'New-UDIcon', 'New-UDLink', 'New-UDPage', 'New-UDSelect', 'New-UDSelectOption', 'New-UDStack', 'New-UDTable'
         'New-UDTableColumn', 'New-UDTextbox', 'New-UDTypography', 'Set-UDClipboard', 'Set-UDElement', 'Set-UDTheme', 'Show-UDModal', 'Show-UDToast', 'Sync-UDElement'
     )
 
