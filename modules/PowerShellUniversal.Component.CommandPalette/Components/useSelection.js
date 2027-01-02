@@ -26,8 +26,14 @@ export function useSelection(sections, searching, level, text, choose, cameFrom)
     const origin = cameFrom && !(own && selection.chosen) ? rows.find((row) => row.id === cameFrom) : null;
     const active = origin ?? own ?? firstRow(rows, searching);
     const latest = useLatest({ rows, active, about, choose });
+    // until kbar has caught up, the first row is one for the text before
+    const [settled, setSettled] = useState(null);
+    useEffect(() => {
+        const timer = setTimeout(() => setSettled(about), LATE);
+        return () => { clearTimeout(timer); setSettled(null); };
+    }, [about]);
     // remember the first row too, so that it stays selected when a group above it arrives
-    if (active && (selection.about !== about || selection.id !== active.id)) setSelection({ about, id: active.id, chosen: false });
+    if (settled === about && (selection.about !== about || (active && selection.id !== active.id))) setSelection({ about, id: active?.id ?? null, chosen: false });
 
     const typed = useRef(0);
     useLayoutEffect(() => { typed.current = performance.now(); }, [about]);

@@ -64,6 +64,43 @@ test("Command palette: an action asks first, Cancel is selected, and arrows lead
     await expect(field).toHaveValue("design");
 });
 
+test("Command palette: inside an entry the first row is selected, whatever was typed before", async ({ page }) => {
+    await page.route("**/examples.json*", async (route) => {
+        const response = await route.fetch();
+        const examples = await response.json();
+        examples[ACTIONS].props.items = [{ text: "Google", items: [{ text: "Maps" }, { text: "Google Mail" }] }, { text: "Go live", confirmText: "Go live now?", onClick: "__event__" }];
+        await route.fulfill({ response, json: examples });
+    });
+    const { dialog, field, entry } = await openExample(page, "/commandpalette/entries/", ACTIONS);
+    await field.fill("google");
+    await expect(entry("Google")).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowRight");
+    await expect(dialog.getByRole("option")).toHaveText(["Maps", "Google Mail"]);
+    await expect(entry("Maps")).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Backspace");
+    await field.fill("go live");
+    await expect(dialog.getByRole("option")).toHaveText(["Go live"]);
+    await page.keyboard.press("Enter");
+    await expect(dialog.getByRole("option")).toHaveCount(2);
+    await expect(entry("Cancel")).toHaveAttribute("aria-selected", "true");
+});
+
+test("Command palette: the same text typed again starts at the first hit", async ({ page }) => {
+    const { dialog, field } = await openExample(page, "/commandpalette/", PAGES);
+    const rows = dialog.getByRole("option");
+    await field.fill("s");
+    await expect(rows.nth(1)).toBeVisible();
+    await expect(rows.first()).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowDown");
+    await expect(rows.nth(1)).toHaveAttribute("aria-selected", "true");
+    await field.fill("");
+    await page.waitForTimeout(400);
+    await field.fill("s");
+    await expect(rows.nth(1)).toBeVisible();
+    await page.waitForTimeout(400);
+    await expect(rows.first()).toHaveAttribute("aria-selected", "true");
+});
+
 test("Command palette: the help opens from a group and from a question, and leads back into it", async ({ page }) => {
     const { dialog, field, entry } = await openExample(page, "/commandpalette/entries/", ACTIONS);
     const help = dialog.getByRole("button", { name: "Help", exact: true });
